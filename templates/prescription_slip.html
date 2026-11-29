@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Prescription Slip {{ appt.token_number }} | {{ clinic.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="slip-box" style="border-style:solid; border-color:var(--primary);">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; border-bottom:2px solid var(--primary); padding-bottom:1rem; margin-bottom:1rem;">
+      <div>
+        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="{{ clinic.name }} Logo" class="slip-logo" />
+        <h2 style="color:var(--primary-dark);">{{ clinic.name }}</h2>
+        <p style="font-size:0.84rem; color:var(--muted);">{{ clinic.address }}</p>
+        <p style="font-size:0.84rem; color:var(--muted);">Reception: {{ clinic.reception_phone }} | Emergency: {{ clinic.emergency_phone }}</p>
+      </div>
+      <div style="text-align:right; font-size:0.88rem;">
+        <div style="font-weight:700; color:var(--primary-dark); font-size:1rem;">{{ appt.doctor_name }}</div>
+        <div style="color:var(--muted);">{{ appt.qualification }}</div>
+        <div style="color:var(--primary); font-weight:600;">{{ appt.specialization }}</div>
+        <div style="margin-top:0.4rem; font-size:0.82rem; color:var(--muted);">Token: <strong>{{ appt.token_number }}</strong></div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="background:var(--bg); padding:0.75rem 1rem; border-radius:8px; font-size:0.9rem; margin-bottom:1.25rem;">
+      <div>
+        <strong>Patient:</strong> {{ appt.patient_name }} ({{ appt.patient_age }} yrs / {{ appt.patient_gender }})<br />
+        <strong>Phone:</strong> {{ appt.patient_phone }}
+      </div>
+      <div>
+        <strong>Date:</strong> {{ appt.appointment_date }} ({{ appt.time_slot }})<br />
+        {% if appt.vitals %}<strong>Vitals:</strong> {{ appt.vitals }}{% endif %}
+      </div>
+    </div>
+
+    <div style="margin-bottom:1rem; font-size:0.94rem;">
+      <p><strong>Chief Complaints / Symptoms:</strong> {{ appt.symptoms }}</p>
+      {% if appt.diagnosis %}
+        <p style="margin-top:0.45rem;"><strong>Diagnosed Illness:</strong> {{ appt.diagnosis }}</p>
+      {% endif %}
+    </div>
+
+    <div style="min-height:140px; border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; background:#fff; margin-bottom:1rem;">
+      <div style="font-size:1.35rem; font-weight:800; color:var(--primary-dark); margin-bottom:0.5rem;">&#8478; Prescription</div>
+      {% if appt.prescription %}
+        <p style="white-space:pre-line; font-size:0.98rem; line-height:1.7;">{{ appt.prescription }}</p>
+      {% else %}
+        <p style="color:var(--muted); font-size:0.9rem;">No prescription medicines recorded yet.</p>
+      {% endif %}
+    </div>
+
+    {% if appt.consultation_notes or appt.follow_up_date %}
+      <div style="font-size:0.9rem; margin-bottom:1.25rem;">
+        {% if appt.consultation_notes %}
+          <p><strong>Clinical Advice / Notes:</strong> {{ appt.consultation_notes }}</p>
+        {% endif %}
+        {% if appt.follow_up_date %}
+          <p style="margin-top:0.35rem; color:var(--primary-dark);"><strong>Recommended Follow-Up Date:</strong> {{ appt.follow_up_date }}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div style="display:flex; justify-content:flex-end; margin-top:2rem; padding-top:0.75rem;">
+      <div style="text-align:center; min-width:200px; border-top:1px solid var(--text); padding-top:0.35rem; font-size:0.85rem;">
+        <strong>{{ appt.doctor_name }}</strong><br />
+        <span style="color:var(--muted);">Authorized Signature</span>
+      </div>
+    </div>
+
+    <div class="no-print" style="margin-top:1.5rem; display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
+      <button onclick="window.print()" class="btn btn-primary">Print Prescription Slip</button>
+      {% if session.get('role') == 'patient' %}
+        <a href="{{ url_for('patient_dashboard') }}" class="btn btn-outline">Go to My Appointments</a>
+      {% elif session.get('role') == 'doctor' %}
+        <a href="{{ url_for('doctor_dashboard') }}" class="btn btn-outline">Back to Doctor Queue</a>
+      {% elif session.get('role') == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline">Back to Admin Console</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

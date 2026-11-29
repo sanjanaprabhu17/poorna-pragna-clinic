@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ clinic.name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="{{ clinic.name }} Logo" class="brand-logo" />
+        <span>{{ clinic.name }}</span>
+      </a>
+      <nav class="nav-links">
+        <a href="{{ url_for('index') }}">Home</a>
+        {% if session.get('role') == 'patient' %}
+          <a href="{{ url_for('book_appointment') }}">Book Appointment</a>
+          <a href="{{ url_for('patient_dashboard') }}">My Appointments</a>
+          <a href="{{ url_for('change_password') }}">Change Password</a>
+          <span class="nav-user">Patient: {{ session.get('user_name') }}</span>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Logout</a>
+        {% elif session.get('role') == 'doctor' %}
+          <a href="{{ url_for('doctor_dashboard') }}">Doctor Queue</a>
+          <a href="{{ url_for('change_password') }}">Change Password</a>
+          <span class="nav-user">{{ session.get('user_name') }}</span>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Logout</a>
+        {% elif session.get('role') == 'admin' %}
+          <a href="{{ url_for('admin_dashboard') }}">Admin Console</a>
+          <a href="{{ url_for('change_password') }}">Change Password</a>
+          <span class="nav-user">Admin: {{ session.get('user_name') }}</span>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Logout</a>
+        {% else %}
+          <a href="{{ url_for('login') }}">Login</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Patient Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, msg in messages %}
+              <div class="alert alert-{{ category }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+    </div>
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>{{ clinic.name }}</strong><br />
+        {{ clinic.address }}
+      </div>
+      <div>
+        Reception: {{ clinic.reception_phone }} | Emergency: {{ clinic.emergency_phone }}<br />
+        {{ clinic.hours }}
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

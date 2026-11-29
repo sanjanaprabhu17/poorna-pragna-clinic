@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ clinic.name }} — Hubballi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home_modern.css') }}" />
+</head>
+<body>
+
+  <!-- Clean Sticky Navbar -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="{{ clinic.name }} Logo" />
+        <span>Poorna Pragna Medical &amp; Neuro Centre</span>
+      </a>
+
+      <nav class="nav-right">
+        <a href="#live-status" class="live-pill">
+          <span class="pulse-dot"></span>
+          <span>Live: <span id="nav-live-token">{{ live_token }}</span></span>
+        </a>
+
+        {% if session.get('role') == 'patient' %}
+          <a href="{{ url_for('patient_dashboard') }}" class="btn btn-outline">My Appointments</a>
+          <a href="{{ url_for('book_appointment') }}" class="btn btn-teal">Book Appointment</a>
+          <a href="{{ url_for('change_password') }}" class="btn btn-outline">Change Password</a>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline">Logout</a>
+        {% elif session.get('role') == 'doctor' %}
+          <a href="{{ url_for('doctor_dashboard') }}" class="btn btn-teal">Doctor Queue</a>
+          <a href="{{ url_for('change_password') }}" class="btn btn-outline">Change Password</a>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline">Logout</a>
+        {% elif session.get('role') == 'admin' %}
+          <a href="{{ url_for('admin_dashboard') }}" class="btn btn-teal">Admin Console</a>
+          <a href="{{ url_for('change_password') }}" class="btn btn-outline">Change Password</a>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline">Logout</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline">Login</a>
+          <a href="{{ url_for('register') }}" class="btn btn-teal">Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <!-- Split-Screen Hero Section -->
+  <section class="hero">
+    <svg class="hero-wave" viewBox="0 0 1440 360" fill="none" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 220 C 180 220, 240 120, 380 180 C 480 225, 520 280, 620 170 C 700 85, 760 250, 860 190 C 980 120, 1080 260, 1220 160 C 1320 95, 1380 190, 1440 170" stroke="#0F766E" stroke-width="2.5" />
+      <path d="M0 265 C 220 245, 310 180, 460 225 C 620 275, 720 140, 900 215 C 1080 290, 1240 150, 1440 210" stroke="#10B981" stroke-width="1.5" />
+    </svg>
+
+    <div class="container hero-grid">
+      <div>
+        <div class="trust-badge">Trusted Neuro &amp; General Care in Hubballi</div>
+        <h1>Specialized <span>Neurology &amp; Medical Care</span> You Can Trust</h1>
+        <p class="hero-lead">
+          Led by expert neurophysicians and general medicine specialists in Vidya Nagar, Hubballi. Book confirmed OPD slots online with instant token slips.
+        </p>
+
+        <div class="hero-meta">
+          <div><strong>Location:</strong> {{ clinic.address }}</div>
+          <div>
+            <strong>Emergency (24/7):</strong> <a href="tel:{{ clinic.emergency_phone | replace(' ', '') }}">{{ clinic.emergency_phone }}</a>
+            &nbsp;|&nbsp;
+            <strong>Reception:</strong> <a href="tel:{{ clinic.reception_phone | replace(' ', '') }}">{{ clinic.reception_phone }}</a>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          {% if session.get('role') == 'patient' %}
+            <a href="{{ url_for('book_appointment') }}" class="btn btn-teal">Book Appointment</a>
+          {% elif not session.get('role') %}
+            <a href="{{ url_for('login', role='patient') }}" class="btn btn-teal">Book Appointment</a>
+          {% endif %}
+          <a href="#specialists" class="btn btn-outline">Meet Our Specialists</a>
+        </div>
+      </div>
+
+      <!-- Quick Appointment Finder Card -->
+      <div class="finder-card">
+        <h2>Quick Appointment Finder</h2>
+        <p>Check open consultation slots by department and date.</p>
+
+        <form id="quick-finder-form">
+          <div class="form-group">
+            <label for="finder-dept">Department</label>
+            <select id="finder-dept" class="form-control">
+              <option value="All">All Departments</option>
+              <option value="Neurology">Neurology</option>
+              <option value="General Medicine">General Medicine</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="finder-date">Preferred Date</label>
+            <input type="date" id="finder-date" class="form-control" min="{{ today_iso }}" value="{{ today_iso }}" required />
+          </div>
+
+          <button type="submit" class="btn btn-teal" style="width:100%; height:44px;">
+            Find Available Slots
+          </button>
+        </form>
+
+        <div id="finder-result" class="finder-result"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Clinic Status Strip -->
+  <section id="live-status" class="status-strip">
+    <div class="container status-inner">
+      <div class="status-item">
+        <span class="pulse-dot"></span>
+        <span><strong>Live OPD Queue:</strong> Now Serving <span id="live-token-text">{{ live_token }}</span></span>
+      </div>
+      <div class="status-item">
+        <span><strong>Today's Timings:</strong> {{ clinic.hours }}</span>
+      </div>
+      <div class="status-item">
+        <span><strong>Emergency Desk:</strong> <a href="tel:{{ clinic.emergency_phone | replace(' ', '') }}">{{ clinic.emergency_phone }}</a></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Specialists Grid -->
+  <section id="specialists" class="specialists-section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Our Specialists</h2>
+          <p>Choose a specialist to view schedules and book your consultation.</p>
+        </div>
+
+        <div class="filter-tabs" role="tablist" aria-label="Filter specialists by department">
+          <button type="button" class="tab-btn active" data-category="all">All Specialists</button>
+          <button type="button" class="tab-btn" data-category="Neurology">Neurology</button>
+          <button type="button" class="tab-btn" data-category="General Medicine">General Medicine</button>
+        </div>
+      </div>
+
+      <div class="doctors-grid">
+        {% for doc in doctors %}
+          <article class="doc-card" data-category="{{ doc.specialization }}">
+            <div>
+              <div class="doc-top">
+                <span class="spec-badge">{{ doc.specialization }}</span>
+                {% if doc.is_available %}
+                  <span class="avail-badge">Available</span>
+                {% else %}
+                  <span class="avail-badge" style="background:#FEE2E2; color:#B91C1C;">Not Available</span>
+                {% endif %}
+              </div>
+              <h3 class="doc-name">{{ doc.name }}</h3>
+              <div class="doc-qual">{{ doc.qualification }}</div>
+              {% if doc.bio %}
+                <p class="doc-bio">{{ doc.bio }}</p>
+              {% endif %}
+            </div>
+
+            <div>
+              <div class="doc-details">
+                <div class="doc-detail-row">
+                  <span>Available Days</span>
+                  <strong>{{ doc.available_days }}</strong>
+                </div>
+                <div class="doc-detail-row">
+                  <span>Timings</span>
+                  <strong>{{ doc.start_time | fmt_time_24 }} – {{ doc.end_time | fmt_time_24 }}</strong>
+                </div>
+              </div>
+
+              {% if session.get('role') == 'patient' %}
+                <a href="{{ url_for('book_appointment', doctor_id=doc.id) }}" class="btn btn-teal" style="width:100%;">Book Appointment</a>
+              {% else %}
+                <a href="{{ url_for('login', role='patient', next=url_for('book_appointment', doctor_id=doc.id)) }}" class="btn btn-teal" style="width:100%;">Book Appointment</a>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <h4>{{ clinic.name }}</h4>
+        <p>{{ clinic.address }}</p>
+        <p style="margin-top:0.5rem;">Reception: {{ clinic.reception_phone }} | Emergency: {{ clinic.emergency_phone }}</p>
+      </div>
+      <div>
+        <h4>Consultation Hours</h4>
+        <p>{{ clinic.hours }}</p>
+      </div>
+      <div>
+        <h4>Quick Links</h4>
+        <ul class="footer-links">
+          <li><a href="{{ url_for('index') }}">Home</a></li>
+          <li><a href="{{ url_for('book_appointment') }}">Book Appointment</a></li>
+          <li><a href="{{ url_for('login') }}">Portal Login</a></li>
+          <li><a href="{{ url_for('register') }}">Patient Registration</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    window.DOCTORS_DATA = {{ doctors_data | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/home_modern.js') }}"></script>
+</body>
+</html>

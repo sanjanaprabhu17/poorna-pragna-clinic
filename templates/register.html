@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Patient Registration | {{ clinic.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="card form-card">
+    <h2 class="section-title" style="margin-bottom:0.25rem;">Patient Registration</h2>
+    <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1.25rem;">
+      Register once to book appointments and view your consultation history.
+    </p>
+
+    <form method="POST" action="{{ url_for('register') }}">
+      <div class="form-group">
+        <label for="name">Full Name</label>
+        <input type="text" id="name" name="name" class="form-control" required placeholder="e.g., Priya Kulkarni" />
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" class="form-control" required placeholder="priya@example.com" />
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" name="phone" class="form-control" required placeholder="10-digit mobile number" />
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="age">Age</label>
+          <input type="number" id="age" name="age" class="form-control" min="1" max="120" required />
+        </div>
+        <div class="form-group">
+          <label for="gender">Gender</label>
+          <select id="gender" name="gender" class="form-control" required>
+            <option value="">Select</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" class="form-control" minlength="6" required />
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">Register</button>
+    </form>
+
+    <p style="margin-top:1rem; font-size:0.9rem; text-align:center;">
+      Already registered? <a href="{{ url_for('login', role='patient') }}">Log in here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

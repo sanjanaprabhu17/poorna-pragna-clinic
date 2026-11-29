@@ -1,0 +1,634 @@
+{% extends "base.html" %}
+{% block title %}Admin Console | {{ clinic.name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top:1.75rem;">
+  <h2 class="section-title">Admin &amp; Receptionist Console</h2>
+
+  <!-- Summary Stats -->
+  <div class="grid-4" style="margin-bottom:1.5rem;">
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.total_appointments }}</div>
+      <div class="stat-label">Total Appointments</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.pending_appointments }}</div>
+      <div class="stat-label">Pending Approval</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.total_doctors }}</div>
+      <div class="stat-label">Registered Doctors</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ stats.total_patients }}</div>
+      <div class="stat-label">Registered Patients</div>
+    </div>
+  </div>
+
+  <!-- Always-Visible Patient Search & Live OPD Token Bar -->
+  <div class="card" style="margin-bottom:1.25rem; padding:1rem 1.25rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+      <form id="patient-search-form" style="display:flex; gap:0.65rem; flex:1; min-width:280px; flex-wrap:wrap; align-items:center;">
+        <input
+          type="text"
+          id="patient-search-input"
+          class="form-control"
+          style="flex:1; min-width:220px; height:42px;"
+          placeholder="Search patient by name, phone, email, token, or doctor..."
+        />
+        <button type="submit" class="btn btn-primary" style="height:42px; padding:0 1.1rem;">Search Patient</button>
+        <button type="button" id="patient-search-clear" class="btn btn-outline" style="height:42px;">Clear</button>
+      </form>
+
+      <form method="POST" action="{{ url_for('admin_update_live_token') }}" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+        <label for="live_token_input" style="font-size:0.85rem; font-weight:700; color:var(--primary-dark);">Live OPD Token:</label>
+        <input
+          type="text"
+          id="live_token_input"
+          name="live_token"
+          value="{{ live_token }}"
+          class="form-control"
+          style="width:170px; height:42px;"
+          required
+        />
+        <button type="submit" class="btn btn-accent" style="height:42px;">Update Queue</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5 Separate Section Buttons -->
+  <div class="admin-tab-bar" role="tablist" aria-label="Admin sections">
+    <button type="button" class="admin-tab-btn" data-panel="panel-patients">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Patient Records &amp; Slips</span>
+    </button>
+    <button type="button" class="admin-tab-btn" data-panel="panel-walkin">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+      <span>Add Walk-In Appointment</span>
+    </button>
+    <button type="button" class="admin-tab-btn" data-panel="panel-add-doctor">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+      <span>Add New Doctor</span>
+    </button>
+    <button type="button" class="admin-tab-btn" data-panel="panel-appointments">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+      <span>Manage Appointments &amp; Payments</span>
+    </button>
+    <button type="button" class="admin-tab-btn" data-panel="panel-schedules">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Manage Weekly Schedules</span>
+    </button>
+  </div>
+
+  <!-- 1. Patient Records, Appointments & Payment Slips -->
+  <div id="panel-patients" class="card admin-panel" style="margin-bottom:1.75rem;">
+    <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Patient Records, Illness, Prescriptions &amp; Payment Slips</h3>
+    <p id="patient-search-empty" style="display:none; color:var(--muted); padding:0.75rem 0;">No matching patient records found.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Patient Name &amp; Contact</th>
+            <th>Appointment &amp; Doctor</th>
+            <th>Illness &amp; Vitals</th>
+            <th>Doctor's Prescription &amp; Notes</th>
+            <th>Payment Details</th>
+            <th>Slips</th>
+          </tr>
+        </thead>
+        <tbody id="patient-records-tbody">
+          {% for appt in appointments %}
+            <tr class="patient-record-row" data-search="{{ (appt.patient_name ~ ' ' ~ appt.patient_phone ~ ' ' ~ appt.patient_email ~ ' ' ~ appt.token_number ~ ' ' ~ appt.doctor_name ~ ' ' ~ appt.symptoms ~ ' ' ~ (appt.diagnosis or '') ~ ' ' ~ (appt.prescription or '')) | lower }}">
+              <td>
+                <strong>{{ appt.patient_name }}</strong><br />
+                <small style="color:var(--muted);">{{ appt.patient_age }} yrs, {{ appt.patient_gender }}</small><br />
+                <small>{{ appt.patient_phone }}</small><br />
+                <small style="color:var(--muted);">{{ appt.patient_email }}</small>
+              </td>
+              <td>
+                <strong>{{ appt.token_number }}</strong><br />
+                <span>{{ appt.appointment_date }} · {{ appt.time_slot }}</span><br />
+                <strong>{{ appt.doctor_name }}</strong> <small style="color:var(--muted);">({{ appt.specialization }})</small><br />
+                <span class="badge badge-{{ appt.status }}" style="margin-top:0.25rem;">{{ appt.status }}</span>
+              </td>
+              <td style="min-width:190px;">
+                <div><strong>Symptoms:</strong> {{ appt.symptoms }}</div>
+                {% if appt.diagnosis %}
+                  <div style="margin-top:0.25rem;"><strong>Diagnosis:</strong> {{ appt.diagnosis }}</div>
+                {% endif %}
+                {% if appt.vitals %}
+                  <div style="margin-top:0.25rem; font-size:0.82rem; color:var(--muted);"><strong>Vitals:</strong> {{ appt.vitals }}</div>
+                {% endif %}
+              </td>
+              <td style="min-width:220px;">
+                {% if appt.prescription %}
+                  <div><strong>Rx:</strong> {{ appt.prescription }}</div>
+                {% else %}
+                  <small style="color:var(--muted);">No prescription recorded yet.</small>
+                {% endif %}
+                {% if appt.consultation_notes %}
+                  <div style="margin-top:0.25rem; font-size:0.83rem; color:var(--muted);"><strong>Notes:</strong> {{ appt.consultation_notes }}</div>
+                {% endif %}
+                {% if appt.follow_up_date %}
+                  <div style="margin-top:0.25rem; font-size:0.82rem; color:var(--primary-dark);"><strong>Follow-up:</strong> {{ appt.follow_up_date }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge badge-{{ appt.payment_status }}">{{ appt.payment_status }}</span>
+                {% if appt.payment_amount %}
+                  <strong style="margin-left:0.35rem;">&#8377;{{ appt.payment_amount }}</strong>
+                {% endif %}
+                {% if appt.payment_method %}
+                  <div style="font-size:0.82rem; color:var(--muted); margin-top:0.2rem;">Method: {{ appt.payment_method }}</div>
+                {% endif %}
+                {% if appt.transaction_ref %}
+                  <div style="font-size:0.8rem; color:var(--muted);">Ref: {{ appt.transaction_ref }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display:flex; flex-direction:column; gap:0.35rem;">
+                  <a href="{{ url_for('appointment_slip', appt_id=appt.id) }}" class="btn btn-primary btn-sm">Payment Slip</a>
+                  <a href="{{ url_for('prescription_slip', appt_id=appt.id) }}" class="btn btn-outline btn-sm">Rx Slip</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 2. Add Walk-In Appointment -->
+  <div id="panel-walkin" class="card admin-panel" style="max-width:680px; margin-bottom:1.75rem;">
+    <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Add Walk-In Appointment</h3>
+    <form method="POST" action="{{ url_for('admin_add_walkin') }}">
+      <div class="form-group">
+        <label for="walkin_patient_id">Existing Patient (optional)</label>
+        <select id="walkin_patient_id" name="patient_id" class="form-control">
+          <option value="">-- New Walk-In Patient (fill below) --</option>
+          {% for p in patients %}
+            <option value="{{ p.id }}">{{ p.name }} ({{ p.phone }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>New Patient Name</label>
+          <input type="text" name="new_patient_name" class="form-control" placeholder="If not listed above" />
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" name="new_patient_phone" class="form-control" placeholder="10-digit phone" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" name="new_patient_age" class="form-control" value="30" min="1" max="120" />
+        </div>
+        <div class="form-group">
+          <label>Gender</label>
+          <select name="new_patient_gender" class="form-control">
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Doctor</label>
+        <select name="doctor_id" class="form-control" required>
+          {% for doc in doctors %}
+            <option value="{{ doc.id }}">{{ doc.name }} ({{ doc.available_days }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" name="appointment_date" class="form-control" value="{{ today_iso }}" min="{{ today_iso }}" data-no-past required />
+        </div>
+        <div class="form-group">
+          <label>Time Slot (e.g. 10:00 AM)</label>
+          <input type="text" name="time_slot" class="form-control" placeholder="10:00 AM" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Symptoms / Reason</label>
+        <input type="text" name="symptoms" class="form-control" placeholder="Walk-in consultation" />
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label>Payment Status</label>
+          <select name="payment_status" class="form-control">
+            <option value="Paid">Paid</option>
+            <option value="Unpaid">Unpaid</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Method</label>
+          <select name="payment_method" class="form-control">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Card">Card</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Amount (&#8377;)</label>
+          <input type="number" name="payment_amount" class="form-control" value="750" min="0" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-accent">Create Walk-In &amp; Print Slip</button>
+    </form>
+  </div>
+
+  <!-- 3. Add New Doctor -->
+  <div id="panel-add-doctor" class="card admin-panel" style="max-width:680px; margin-bottom:1.75rem;">
+    <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Add New Doctor</h3>
+    <form method="POST" action="{{ url_for('admin_add_doctor') }}">
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Doctor Name</label>
+          <input type="text" name="name" class="form-control" required placeholder="Dr. Name" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" name="email" class="form-control" required placeholder="doctor@poornapragna.in" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Specialization</label>
+          <input type="text" name="specialization" class="form-control" required placeholder="Neurology / General Medicine" />
+        </div>
+        <div class="form-group">
+          <label>Qualification</label>
+          <input type="text" name="qualification" class="form-control" required placeholder="MBBS, MD" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Consultation Fee (&#8377;)</label>
+          <input type="number" name="consultation_fee" class="form-control" value="500" required />
+        </div>
+        <div class="form-group">
+          <label>Experience (Years)</label>
+          <input type="number" name="experience_years" class="form-control" value="8" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Available Days</label>
+        <div style="display:flex; gap:0.65rem; flex-wrap:wrap; font-size:0.88rem;">
+          {% for day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+            <label style="display:inline-flex; align-items:center; gap:0.25rem; font-weight:500;">
+              <input type="checkbox" name="available_days" value="{{ day }}" {% if day in ['Mon','Wed','Thu','Sat'] %}checked{% endif %} />
+              {{ day }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label>Start Time</label>
+          <input type="time" name="start_time" class="form-control" value="10:00" required />
+        </div>
+        <div class="form-group">
+          <label>End Time</label>
+          <input type="time" name="end_time" class="form-control" value="17:00" required />
+        </div>
+        <div class="form-group">
+          <label>Slot (mins)</label>
+          <input type="number" name="slot_duration_mins" class="form-control" value="30" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Login Password</label>
+        <input type="text" name="password" class="form-control" value="Doctor@123" />
+      </div>
+
+      <button type="submit" class="btn btn-primary">Add Doctor</button>
+    </form>
+  </div>
+
+  <!-- 4. Manage Patient Appointments & Payment Details -->
+  <div id="panel-appointments" class="card admin-panel" style="margin-bottom:1.75rem;">
+    <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Manage Patient Appointments &amp; Payment Details</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Patient</th>
+            <th>Doctor</th>
+            <th>Date &amp; Slot</th>
+            <th>Status</th>
+            <th>Payment Details</th>
+            <th>Illness &amp; Prescription (Rx)</th>
+            <th>Approve / Cancel / Reschedule</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for appt in appointments %}
+            <tr>
+              <td>
+                <strong>{{ appt.token_number }}</strong><br />
+                <a href="{{ url_for('appointment_slip', appt_id=appt.id) }}" style="font-size:0.8rem;">View Slip</a>
+              </td>
+              <td>{{ appt.patient_name }}<br /><small style="color:var(--muted);">{{ appt.patient_phone }}</small></td>
+              <td>{{ appt.doctor_name }}<br /><small style="color:var(--muted);">{{ appt.specialization }}</small></td>
+              <td>{{ appt.appointment_date }}<br /><small>{{ appt.time_slot }}</small></td>
+              <td><span class="badge badge-{{ appt.status }}">{{ appt.status }}</span></td>
+              <td style="min-width:240px;">
+                <div style="margin-bottom:0.4rem;">
+                  <span class="badge badge-{{ appt.payment_status }}">{{ appt.payment_status }}</span>
+                  {% if appt.payment_amount %}
+                    <strong style="margin-left:0.35rem;">&#8377;{{ appt.payment_amount }}</strong>
+                  {% endif %}
+                  {% if appt.payment_method %}
+                    <small style="color:var(--muted);">({{ appt.payment_method }})</small>
+                  {% endif %}
+                  {% if appt.transaction_ref %}
+                    <div style="font-size:0.78rem; color:var(--muted);">Ref: {{ appt.transaction_ref }}</div>
+                  {% endif %}
+                </div>
+                <form method="POST" action="{{ url_for('admin_update_payment', appt_id=appt.id) }}" style="display:grid; grid-template-columns:1fr 1fr; gap:0.3rem;">
+                  <select name="payment_status" class="form-control" style="padding:0.25rem 0.4rem; font-size:0.8rem;">
+                    <option value="Unpaid" {% if appt.payment_status == 'Unpaid' %}selected{% endif %}>Unpaid</option>
+                    <option value="Paid" {% if appt.payment_status == 'Paid' %}selected{% endif %}>Paid</option>
+                    <option value="Refunded" {% if appt.payment_status == 'Refunded' %}selected{% endif %}>Refunded</option>
+                  </select>
+                  <select name="payment_method" class="form-control" style="padding:0.25rem 0.4rem; font-size:0.8rem;">
+                    <option value="" {% if not appt.payment_method %}selected{% endif %}>Method</option>
+                    <option value="Cash" {% if appt.payment_method == 'Cash' %}selected{% endif %}>Cash</option>
+                    <option value="UPI" {% if appt.payment_method == 'UPI' %}selected{% endif %}>UPI</option>
+                    <option value="Card" {% if appt.payment_method == 'Card' %}selected{% endif %}>Card</option>
+                  </select>
+                  <input type="number" name="payment_amount" value="{{ appt.payment_amount or appt.consultation_fee }}" min="0" class="form-control" style="padding:0.25rem 0.4rem; font-size:0.8rem;" placeholder="Amount" />
+                  <input type="text" name="transaction_ref" value="{{ appt.transaction_ref or '' }}" class="form-control" style="padding:0.25rem 0.4rem; font-size:0.8rem;" placeholder="Txn Ref" />
+                  <button type="submit" class="btn btn-primary btn-sm" style="grid-column:span 2;">Update Payment</button>
+                </form>
+              </td>
+              <td style="min-width:240px;">
+                <form method="POST" action="{{ url_for('admin_update_medical', appt_id=appt.id) }}" style="display:flex; flex-direction:column; gap:0.3rem;">
+                  <input type="text" name="vitals" value="{{ appt.vitals or '' }}" class="form-control" style="padding:0.25rem 0.4rem; font-size:0.8rem;" placeholder="Vitals (BP, Temp)" />
+                  <input type="text" name="diagnosis" value="{{ appt.diagnosis or '' }}" class="form-control" style="padding:0.25rem 0.4rem; font-size:0.8rem;" placeholder="Diagnosed Illness" />
+                  <textarea name="prescription" rows="2" class="form-control" style="padding:0.25rem 0.4rem; font-size:0.8rem;" placeholder="Prescription (Rx)...">{{ appt.prescription or '' }}</textarea>
+                  <input type="text" name="consultation_notes" value="{{ appt.consultation_notes or '' }}" class="form-control" style="padding:0.25rem 0.4rem; font-size:0.8rem;" placeholder="Clinical Notes" />
+                  <input type="date" name="follow_up_date" value="{{ appt.follow_up_date or '' }}" class="form-control" style="padding:0.25rem 0.4rem; font-size:0.8rem;" min="{{ today_iso }}" data-no-past />
+                  <button type="submit" class="btn btn-accent btn-sm">Save Illness &amp; Rx</button>
+                </form>
+              </td>
+              <td>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.45rem;">
+                  {% if appt.status == 'Pending' %}
+                    <form method="POST" action="{{ url_for('admin_update_appointment', appt_id=appt.id) }}">
+                      <input type="hidden" name="action" value="approve" />
+                      <button type="submit" class="btn btn-accent btn-sm">Approve</button>
+                    </form>
+                  {% endif %}
+                  {% if appt.status not in ('Completed', 'Cancelled') %}
+                    <form method="POST" action="{{ url_for('admin_update_appointment', appt_id=appt.id) }}" onsubmit="return confirm('Cancel this appointment?');">
+                      <input type="hidden" name="action" value="cancel" />
+                      <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                    </form>
+                  {% endif %}
+                </div>
+                {% if appt.status not in ('Completed', 'Cancelled') %}
+                  <form method="POST" action="{{ url_for('admin_update_appointment', appt_id=appt.id) }}" style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                    <input type="hidden" name="action" value="reschedule" />
+                    <input type="date" name="new_date" class="form-control" style="width:auto; padding:0.25rem 0.4rem; font-size:0.8rem;" min="{{ today_iso }}" data-no-past required />
+                    <input type="text" name="new_slot" class="form-control" style="width:95px; padding:0.25rem 0.4rem; font-size:0.8rem;" placeholder="11:00 AM" required />
+                    <button type="submit" class="btn btn-outline btn-sm">Reschedule</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 5. Manage Doctors & Weekly Schedules -->
+  <div id="panel-schedules" class="card admin-panel">
+    <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Manage Doctors &amp; Weekly Schedules</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Doctor &amp; Qualification</th>
+            <th>Specialization</th>
+            <th>Fee (&#8377;)</th>
+            <th>Days &amp; Hours</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for doc in doctors %}
+            <tr>
+              <form method="POST" action="{{ url_for('admin_edit_doctor', doc_id=doc.id) }}">
+                <td>
+                  <input type="text" name="name" value="{{ doc.name }}" class="form-control" style="margin-bottom:0.3rem;" required />
+                  <input type="text" name="qualification" value="{{ doc.qualification }}" class="form-control" style="font-size:0.82rem;" required />
+                </td>
+                <td>
+                  <input type="text" name="specialization" value="{{ doc.specialization }}" class="form-control" required />
+                </td>
+                <td style="width:95px;">
+                  <input type="number" name="consultation_fee" value="{{ doc.consultation_fee }}" class="form-control" required />
+                </td>
+                <td>
+                  <input type="text" name="available_days" value="{{ doc.available_days }}" class="form-control" style="margin-bottom:0.3rem; font-size:0.85rem;" required />
+                  <div style="display:flex; gap:0.3rem;">
+                    <input type="time" name="start_time" value="{{ doc.start_time }}" class="form-control" style="font-size:0.82rem;" required />
+                    <input type="time" name="end_time" value="{{ doc.end_time }}" class="form-control" style="font-size:0.82rem;" required />
+                  </div>
+                </td>
+                <td>
+                  <button type="submit" class="btn btn-primary btn-sm" style="margin-bottom:0.35rem; width:100%;">Save</button>
+              </form>
+                  <form method="POST" action="{{ url_for('admin_toggle_doctor_availability', doc_id=doc.id) }}" style="margin-bottom:0.35rem;">
+                    {% if doc.is_available %}
+                      <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">Not Available</button>
+                    {% else %}
+                      <button type="submit" class="btn btn-accent btn-sm" style="width:100%;">Set Available</button>
+                    {% endif %}
+                  </form>
+                  <form method="POST" action="{{ url_for('admin_delete_doctor', doc_id=doc.id) }}" onsubmit="return confirm('Delete {{ doc.name }} and all their appointments?');">
+                    <button type="submit" class="btn btn-danger btn-sm" style="width:100%;">Delete</button>
+                  </form>
+                </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const btns = document.querySelectorAll(".admin-tab-btn");
+    const panels = document.querySelectorAll(".admin-panel");
+
+    function openPanel(panelId) {
+      btns.forEach((b) => b.classList.toggle("active", b.dataset.panel === panelId));
+      panels.forEach((p) => p.classList.toggle("active", p.id === panelId));
+      sessionStorage.setItem("admin_active_panel", panelId);
+    }
+
+    btns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.panel;
+        if (btn.classList.contains("active")) {
+          btn.classList.remove("active");
+          document.getElementById(target).classList.remove("active");
+          sessionStorage.removeItem("admin_active_panel");
+        } else {
+          openPanel(target);
+        }
+      });
+    });
+
+    const saved = sessionStorage.getItem("admin_active_panel") || "panel-patients";
+    if (document.getElementById(saved)) {
+      openPanel(saved);
+    }
+
+    // Patient search inside Patient Records & Payment Slips
+    const searchForm = document.getElementById("patient-search-form");
+    const searchInput = document.getElementById("patient-search-input");
+    const searchClear = document.getElementById("patient-search-clear");
+    const searchEmpty = document.getElementById("patient-search-empty");
+    const patientRows = document.querySelectorAll(".patient-record-row");
+
+    function filterPatientRecords(autoOpen = false) {
+      const q = (searchInput.value || "").trim().toLowerCase();
+      if (autoOpen && q) {
+        openPanel("panel-patients");
+      }
+      let visibleCount = 0;
+      patientRows.forEach((row) => {
+        const hay = row.dataset.search || "";
+        const match = !q || hay.includes(q);
+        row.style.display = match ? "" : "none";
+        if (match) visibleCount++;
+      });
+      if (searchEmpty) {
+        searchEmpty.style.display = visibleCount === 0 ? "block" : "none";
+      }
+    }
+
+    if (searchForm && searchInput) {
+      searchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        openPanel("panel-patients");
+        filterPatientRecords(true);
+      });
+      searchInput.addEventListener("input", () => filterPatientRecords(true));
+    }
+    if (searchClear && searchInput) {
+      searchClear.addEventListener("click", () => {
+        searchInput.value = "";
+        filterPatientRecords();
+      });
+    }
+
+    // AI Admin Assistant
+    const aiFab = document.getElementById("ai-fab");
+    const aiDrawer = document.getElementById("ai-drawer");
+    const aiClose = document.getElementById("ai-close");
+    const aiMessages = document.getElementById("ai-messages");
+    const aiForm = document.getElementById("ai-form");
+    const aiInput = document.getElementById("ai-input");
+
+    function appendAiMsg(text, who, panelToOpen) {
+      const div = document.createElement("div");
+      div.className = `ai-msg ${who}`;
+      div.textContent = text;
+      if (panelToOpen) {
+        const jumpBtn = document.createElement("button");
+        jumpBtn.type = "button";
+        jumpBtn.className = "btn btn-outline btn-sm";
+        jumpBtn.style.marginTop = "0.5rem";
+        jumpBtn.style.display = "block";
+        jumpBtn.textContent = "Open That Section";
+        jumpBtn.addEventListener("click", () => openPanel(panelToOpen));
+        div.appendChild(jumpBtn);
+      }
+      aiMessages.appendChild(div);
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+
+    async function askAi(question) {
+      if (!question) return;
+      appendAiMsg(question, "user");
+      try {
+        const res = await fetch("{{ url_for('admin_assistant') }}", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question }),
+        });
+        const data = await res.json();
+        appendAiMsg(data.reply, "bot", data.panel);
+      } catch (err) {
+        appendAiMsg("Unable to reach assistant right now.", "bot");
+      }
+    }
+
+    if (aiFab && aiDrawer) {
+      aiFab.addEventListener("click", () => aiDrawer.classList.toggle("open"));
+      aiClose.addEventListener("click", () => aiDrawer.classList.remove("open"));
+      document.querySelectorAll(".ai-chip").forEach((chip) => {
+        chip.addEventListener("click", () => askAi(chip.textContent));
+      });
+      aiForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = aiInput.value.trim();
+        if (!q) return;
+        aiInput.value = "";
+        askAi(q);
+      });
+    }
+  });
+</script>
+
+<!-- Floating AI Admin Assistant -->
+<button id="ai-fab" type="button" class="ai-fab">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"/><path d="M9 21h6"/></svg>
+  <span>AI Assistant</span>
+</button>
+
+<div id="ai-drawer" class="ai-drawer" aria-label="AI Admin Assistant">
+  <div class="ai-head">
+    <strong>Clinic AI Admin Assistant</strong>
+    <button id="ai-close" type="button" style="background:none; border:none; color:#fff; font-size:1.2rem; cursor:pointer;">&times;</button>
+  </div>
+  <div id="ai-messages" class="ai-messages">
+    <div class="ai-msg bot">Hi! I'm your Poorna Pragna Admin Assistant. Not sure what to do? Click a quick question below or ask me anything.</div>
+  </div>
+  <div class="ai-chips">
+    <button type="button" class="ai-chip">Today's summary</button>
+    <button type="button" class="ai-chip">How to update Payment Slip?</button>
+    <button type="button" class="ai-chip">How to edit Prescription?</button>
+    <button type="button" class="ai-chip">How to add Walk-In?</button>
+    <button type="button" class="ai-chip">Mark doctor Not Available</button>
+  </div>
+  <form id="ai-form" class="ai-input-row">
+    <input id="ai-input" type="text" class="form-control" style="height:36px; font-size:0.85rem;" placeholder="Ask how to do anything..." />
+    <button type="submit" class="btn btn-primary btn-sm" style="height:36px;">Ask</button>
+  </form>
+</div>
+{% endblock %}

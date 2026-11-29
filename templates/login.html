@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in · {{ clinic.name }}</title>
+<meta name="theme-color" content="#030712">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --u:1px;
+  --font:"Plus Jakarta Sans","Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-display:"Plus Jakarta Sans","Inter",sans-serif;
+
+  --ink:#1E293B;
+  --teal:#0F766E;
+  --teal-dark:#115E59;
+  --muted:#64748B;
+  --icon:#64748B;
+  --line:#E2E8F0;
+  --paper:#F8FAFC;
+  --paper-card:#FFFFFF;
+  --on-ink:#FFFFFF;
+
+  --hero-title:#F8FAFC;
+  --hero-copy:rgba(248,250,252,.78);
+  --hero-faint:rgba(248,250,252,.65);
+  --hero-rule:rgba(248,250,252,.22);
+  --logo-ink:rgba(204,251,241,.85);
+
+  --glass-bg:rgba(4,47,46,.48);
+  --glass-border:rgba(204,251,241,.18);
+  --glass-filter:blur(16px) saturate(.95);
+
+  --shadow-xs:0 1px 2px 0 rgba(15,23,42,.05);
+}
+
+@media (min-width:740px){
+  :root{
+    --u-floor:min(clamp(.8px, calc(.8px + (1176px - 100vw) / 1180), 1px), max(.8px, calc(100vh / 772), calc(500px - 100vh)));
+    --u:min(4px, max(var(--u-floor), min(calc(100vw / 1470), calc(100vh / 900))));
+  }
+  @supports (height:100dvh){
+    :root{
+      --u-floor:min(clamp(.8px, calc(.8px + (1176px - 100vw) / 1180), 1px), max(.8px, calc(100dvh / 772), calc(500px - 100dvh)));
+      --u:min(4px, max(var(--u-floor), min(calc(100vw / 1470), calc(100dvh / 900))));
+    }
+  }
+}
+@media (min-width:740px) and (orientation:portrait){
+  :root{ --u-floor:min(1px, calc(100vh / 772)); }
+  @supports (height:100dvh){ :root{ --u-floor:min(1px, calc(100dvh / 772)); } }
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  font-family:var(--font);
+  background:var(--paper);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+  font-feature-settings:"kern" 1;
+}
+body::before{
+  display:none;
+}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+[hidden]{display:none!important}
+
+/* Shell */
+.shell{display:flex;min-height:100vh;min-height:100dvh;width:100%}
+
+/* Brand panel (left) */
+.brand{
+  position:relative;
+  flex:0 0 calc(100% * 610 / 1470);
+  max-width:calc(100% - 450 * var(--u));
+  min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column;justify-content:space-between;gap:calc(24 * var(--u));
+  container-type:inline-size;
+  padding:calc(32 * var(--u)) 0 calc(32 * var(--u));
+  overflow:hidden;
+  isolation:isolate;
+  color:#fff;
+  background:radial-gradient(circle at 82% 24%, #0F766E 0%, #115E59 42%, #042F2E 100%);
+}
+.brand::before,.brand::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.brand::before{
+  left:48%;top:4%;width:72%;height:48%;
+  background:radial-gradient(closest-side,rgba(16,185,129,.35),rgba(20,184,166,.20) 55%,transparent);
+  mix-blend-mode:screen;filter:blur(calc(12 * var(--u)));
+  animation:bloom 5.5s cubic-bezier(.45,0,.55,1) infinite alternate;
+}
+.brand::after{
+  left:-10%;top:42%;width:120%;height:50%;
+  background:radial-gradient(closest-side,rgba(94,234,212,.22),transparent);
+  mix-blend-mode:screen;
+  animation:drift 9s cubic-bezier(.45,0,.55,1) infinite alternate;
+}
+@keyframes bloom{
+  from{opacity:.35;transform:scale(.9)}
+  to{opacity:1;transform:scale(1.12)}
+}
+@keyframes drift{
+  from{opacity:.45;transform:translate3d(-6%,2%,0)}
+  to{opacity:1;transform:translate3d(6%,-3%,0)}
+}
+
+.brand__inset{
+  --inset:clamp(calc(24 * var(--u)), calc(100cqi - 465.75 * var(--u)), calc(144 * var(--u)));
+  --measure:min(calc(338 * var(--u)), calc(100cqi - var(--inset) - 24 * var(--u)));
+  padding-left:var(--inset);padding-right:calc(24 * var(--u));
+}
+
+.logo{display:inline-flex;align-items:center;height:calc(40 * var(--u));gap:calc(10 * var(--u))}
+.logo__mark{
+  width:calc(40 * var(--u));height:calc(40 * var(--u));flex:none;
+  border-radius:calc(12 * var(--u));background:#fff;
+  display:grid;place-items:center;overflow:hidden;padding:calc(3 * var(--u));
+}
+.logo__mark img{width:100%;height:100%;object-fit:contain}
+.logo__word{font-family:var(--font-display);font-size:calc(18 * var(--u));line-height:1.1;font-weight:700;letter-spacing:-.03em;color:#fff}
+
+.hero__title{
+  margin:0;
+  max-width:var(--measure);
+  font-family:var(--font-display);
+  font-size:min(calc(32 * var(--u)), calc(var(--measure) / 7.6));
+  line-height:min(calc(38 * var(--u)), calc(var(--measure) / 7.6 * 1.18));
+  font-weight:600;letter-spacing:-.034em;
+  color:var(--hero-title);
+}
+.hero__copy{
+  margin:calc(11.5 * var(--u)) 0 0;
+  max-width:var(--measure);
+  font-size:calc(16 * var(--u));line-height:calc(24 * var(--u));
+  font-weight:400;color:var(--hero-copy);
+}
+
+/* Marquee */
+.reel{position:relative;margin-top:calc(40 * var(--u));height:calc(260 * var(--u))}
+.reel__track{
+  position:absolute;left:0;top:0;display:flex;gap:calc(16 * var(--u));
+  transform:translateX(calc(-43 * var(--u)));
+  animation:reel 42s linear infinite;
+  will-change:transform;
+}
+@media (hover:hover){.reel:hover .reel__track{animation-play-state:paused}}
+@keyframes reel{
+  from{transform:translateX(calc(-43 * var(--u)))}
+  to{transform:translateX(calc((-43 - 828) * var(--u)))}
+}
+.card{
+  flex:none;width:calc(260 * var(--u));height:calc(260 * var(--u));
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:calc(24 * var(--u));
+  border:calc(1 * var(--u)) solid var(--glass-border);
+  border-radius:calc(14 * var(--u));
+  background:var(--glass-bg);
+  -webkit-backdrop-filter:var(--glass-filter);
+  backdrop-filter:var(--glass-filter);
+}
+.card__quote{
+  margin:0;font-size:calc(14 * var(--u));line-height:calc(20 * var(--u));
+  font-weight:400;color:rgba(255,255,255,.87);
+}
+.card__who{display:flex;align-items:center;justify-content:space-between;gap:calc(12 * var(--u));height:calc(32 * var(--u))}
+.card__id{min-width:0;display:flex;flex-direction:column}
+.card__name{font-size:calc(13 * var(--u));line-height:calc(16 * var(--u));font-weight:600;color:rgba(255,255,255,.9);white-space:nowrap}
+.card__role{margin-top:calc(1.5 * var(--u));font-size:calc(12 * var(--u));line-height:calc(16 * var(--u));color:rgba(255,255,255,.47);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar{
+  flex:none;width:calc(32 * var(--u));height:calc(32 * var(--u));border-radius:50%;
+  display:grid;place-items:center;
+  font-size:calc(11 * var(--u));font-weight:600;letter-spacing:.02em;color:rgba(255,255,255,.9);
+  box-shadow:inset 0 0 0 calc(1 * var(--u)) rgba(255,255,255,.18);
+}
+.avatar--a{background:linear-gradient(135deg,#f6b6a0,#8d6ab8)}
+.avatar--b{background:linear-gradient(135deg,#9aa3b8,#3c4256)}
+.avatar--c{background:linear-gradient(135deg,#ffb36b,#5b6cd6)}
+
+.trust{margin-top:calc(39.5 * var(--u));container-type:inline-size}
+.trust__rule{display:flex;align-items:center;gap:calc(8 * var(--u));max-width:var(--measure)}
+.trust__rule::before,.trust__rule::after{content:"";flex:1;height:calc(1 * var(--u));background:var(--hero-rule)}
+.trust__label{font-size:calc(14 * var(--u));line-height:calc(20 * var(--u));color:rgba(255,255,255,.92);white-space:nowrap}
+.marks{max-width:var(--measure);margin-top:calc(20 * var(--u));display:flex;flex-direction:column;gap:calc(14 * var(--u))}
+.marks__row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(12 * var(--u)) calc(20 * var(--u))}
+.mark{display:inline-flex;align-items:center;gap:calc(5 * var(--u));color:var(--logo-ink);font-size:calc(14 * var(--u));line-height:1;font-weight:500;white-space:nowrap}
+
+.legal{margin:0;font-size:calc(13 * var(--u));line-height:calc(20 * var(--u));color:var(--hero-faint)}
+
+/* Auth panel (right) */
+.auth{
+  flex:1 1 auto;min-width:0;
+  min-height:100vh;min-height:100dvh;
+  display:flex;flex-direction:column;
+  background:var(--paper);
+}
+.auth__main{flex:1;display:flex;align-items:center;justify-content:center;padding:calc(28 * var(--u)) calc(24 * var(--u)) 0}
+.panel{width:calc(402 * var(--u));max-width:100%}
+
+.panel__title{margin:0;font-family:var(--font-display);font-size:calc(34 * var(--u));line-height:calc(40 * var(--u));font-weight:600;letter-spacing:-.03em;color:var(--ink)}
+.panel__sub{margin:calc(2 * var(--u)) 0 0;font-size:calc(17 * var(--u));line-height:calc(24 * var(--u));color:var(--muted)}
+
+.flash-wrap{margin-top:calc(14 * var(--u))}
+.flash-msg{
+  padding:calc(9 * var(--u)) calc(12 * var(--u));
+  border-radius:calc(8 * var(--u));
+  font-size:calc(13 * var(--u));
+  font-weight:500;
+  margin-bottom:calc(8 * var(--u));
+}
+.flash-danger{background:#fee2e2;color:#b91c1c}
+.flash-success{background:#dcfce7;color:#15803d}
+.flash-warning{background:#fef3c7;color:#b45309}
+.flash-info{background:#dbeafe;color:#1d4ed8}
+
+/* Role Tabs */
+.role-tabs{
+  margin-top:calc(20 * var(--u));
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:calc(4 * var(--u));
+  padding:calc(4 * var(--u));
+  border-radius:999px;
+  border:calc(1 * var(--u)) solid var(--line);
+  background:var(--paper-card);
+}
+.role-tab{
+  height:calc(34 * var(--u));
+  border:0;border-radius:999px;
+  background:transparent;color:var(--muted);
+  font-size:calc(13 * var(--u));font-weight:600;cursor:pointer;
+  transition:background-color .15s ease, color .15s ease;
+}
+.role-tab.active{
+  background:var(--teal);color:var(--on-ink);
+}
+
+.or.or--top{margin-top:calc(18 * var(--u))}
+.form{margin-top:calc(16 * var(--u))}
+.field + .field{margin-top:calc(14 * var(--u))}
+.label{display:block;font-size:calc(14 * var(--u));line-height:calc(20 * var(--u));font-weight:400;color:var(--muted)}
+.control{position:relative;margin-top:calc(6 * var(--u))}
+.control__icon{
+  position:absolute;left:calc(9.5 * var(--u));top:50%;transform:translateY(-50%);
+  width:calc(16 * var(--u));height:calc(16 * var(--u));color:var(--icon);pointer-events:none;
+}
+.input{
+  display:block;width:100%;height:calc(38 * var(--u));
+  padding:0 calc(40 * var(--u)) 0 calc(32 * var(--u));
+  font-size:calc(14 * var(--u));line-height:calc(20 * var(--u));color:var(--ink);
+  background:var(--paper-card);
+  border:calc(1 * var(--u)) solid var(--line);
+  border-radius:calc(10 * var(--u));
+  box-shadow:var(--shadow-xs);
+  outline:none;
+  transition:border-color .15s ease, box-shadow .15s ease;
+}
+.input::placeholder{color:var(--muted);opacity:1}
+.input:focus-visible{border-color:var(--teal);box-shadow:var(--shadow-xs),0 0 0 calc(3 * var(--u)) rgba(15,118,110,.16)}
+.reveal{
+  position:absolute;right:calc(4.25 * var(--u));top:50%;transform:translateY(-50%);
+  width:calc(28 * var(--u));height:calc(28 * var(--u));padding:0;border:0;background:none;cursor:pointer;
+  display:grid;place-items:center;color:var(--icon);border-radius:calc(6 * var(--u));
+}
+.reveal svg{width:calc(14 * var(--u));height:calc(14 * var(--u))}
+
+.row{margin-top:calc(14 * var(--u));display:flex;align-items:center;justify-content:space-between;height:calc(20 * var(--u))}
+.check{display:inline-flex;align-items:center;gap:calc(10 * var(--u));cursor:pointer;font-size:calc(14 * var(--u));line-height:calc(20 * var(--u));color:var(--ink)}
+.check input{position:absolute;opacity:0;width:1px;height:1px}
+.check__box{
+  width:calc(16 * var(--u));height:calc(16 * var(--u));flex:none;border-radius:calc(4 * var(--u));
+  border:calc(1 * var(--u)) solid var(--line);background:var(--paper);box-shadow:var(--shadow-xs);
+  display:grid;place-items:center;color:var(--on-ink);
+}
+.check__box svg{width:calc(11 * var(--u));height:calc(11 * var(--u));opacity:0}
+.check input:checked + .check__box{background:var(--ink);border-color:var(--ink)}
+.check input:checked + .check__box svg{opacity:1}
+.link-strong{font-size:calc(14 * var(--u));line-height:calc(20 * var(--u));font-weight:500;color:var(--ink)}
+
+.cta-slot{margin-top:calc(18 * var(--u));height:calc(40 * var(--u));padding:calc(1 * var(--u))}
+.cta{
+  display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+  border:0;border-radius:calc(10 * var(--u));background:var(--teal);color:var(--on-ink);
+  font-size:calc(14 * var(--u));line-height:calc(20 * var(--u));font-weight:600;cursor:pointer;
+  transition:background-color .15s ease;
+}
+@media (hover:hover){.cta:hover{background:var(--teal-dark)}}
+
+.or{margin-top:calc(20 * var(--u));display:flex;align-items:center;gap:calc(16 * var(--u));height:calc(20 * var(--u))}
+.or::before,.or::after{content:"";flex:1;height:calc(1 * var(--u));background:var(--line)}
+.or span{font-size:calc(13 * var(--u));line-height:calc(20 * var(--u));color:var(--muted);white-space:nowrap}
+
+.demo-box{
+  margin-top:calc(14 * var(--u));
+  padding:calc(10 * var(--u)) calc(12 * var(--u));
+  border:calc(1 * var(--u)) solid var(--line);
+  border-radius:calc(8 * var(--u));
+  background:#fafafa;
+  font-size:calc(12 * var(--u));
+  line-height:calc(18 * var(--u));
+  color:var(--muted);
+}
+.demo-box code{
+  background:#eceef2;color:var(--ink);
+  padding:1px 4px;border-radius:4px;font-size:calc(11.5 * var(--u));
+}
+
+.switch{margin:calc(18 * var(--u)) 0 0;text-align:center;font-size:calc(14 * var(--u));line-height:calc(20 * var(--u));color:var(--muted)}
+.switch a{font-weight:600;color:var(--ink)}
+
+.auth__foot{padding:calc(20 * var(--u)) calc(24 * var(--u)) calc(28 * var(--u));display:flex;justify-content:center;gap:calc(14 * var(--u))}
+.auth__foot a{font-size:calc(13.5 * var(--u));line-height:calc(20 * var(--u));color:var(--muted)}
+@media (hover:hover){.auth__foot a:hover{color:var(--ink)}}
+
+@media (max-width:739.98px){
+  :root{--g:clamp(16px, 5vw, 32px)}
+  .shell{
+    display:grid;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto 1fr auto auto auto auto;
+  }
+  .shell::before,.shell::after{
+    content:"";grid-column:1;z-index:0;
+    background:radial-gradient(circle at 82% 24%, #0F766E 0%, #115E59 42%, #042F2E 100%);
+  }
+  .shell::before{grid-row:1 / 3;background-position:center 72%}
+  .shell::after{grid-row:5 / 8;background-position:center bottom}
+  .brand,.brand__mid,.auth{display:contents}
+  .brand::before,.brand::after{display:none}
+  .brand__top,.hero,.auth__main,.auth__foot,.reel,.trust,.brand__bottom{grid-column:1;position:relative;z-index:1}
+  .brand__top{grid-row:1}
+  .hero{grid-row:2}
+  .auth__main{grid-row:3}
+  .auth__foot{grid-row:4}
+  .reel{grid-row:5}
+  .trust{grid-row:6}
+  .brand__bottom{grid-row:7}
+  .brand__inset{--inset:var(--g);--measure:min(100%, 480px);padding-left:var(--g);padding-right:var(--g)}
+  .brand__top{padding-top:calc(20px + env(safe-area-inset-top))}
+  .hero{padding-top:24px;padding-bottom:28px}
+  .reel{margin-top:32px;height:260px;overflow:clip}
+  .reel__track{animation-name:reel-m;transform:translateX(var(--g))}
+  @keyframes reel-m{
+    from{transform:translateX(var(--g))}
+    to{transform:translateX(calc(var(--g) - 828px))}
+  }
+  .trust{margin-top:28px}
+  .brand__bottom{padding-top:28px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .auth__main{align-items:flex-start;padding:28px var(--g) 8px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .reel__track{animation:none}
+  .brand::before,.brand::after{animation:none}
+  *{transition:none!important}
+}
+
+html.is-entering :is(
+  .logo__mark,.logo__word,.hero__title,.hero__copy,.card,
+  .trust__label,.marks__row,.legal,
+  .panel__title,.panel__sub,.role-tabs,.field,.row,.cta-slot,.or span,.demo-box,.switch,.auth__foot a
+){opacity:0}
+html.is-entering :is(.or,.trust__rule)::before,
+html.is-entering :is(.or,.trust__rule)::after{opacity:0}
+
+.e-line{display:block;clip-path:inset(0 -.1em -.25em -.1em)}
+.e-in{display:block}
+</style>
+<script>
+(function(){var d=document.documentElement;
+  if(!('animate' in d)||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+  d.classList.add('is-entering');
+  window.__entranceFailsafe=setTimeout(function(){d.classList.remove('is-entering')},3000);
+})();
+</script>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ============================ BRAND PANEL ============================ -->
+  <aside class="brand" aria-label="About {{ clinic.name }}">
+    <div class="brand__inset brand__top">
+      <a class="logo" href="{{ url_for('index') }}" aria-label="{{ clinic.name }} home">
+        <span class="logo__mark" aria-hidden="true">
+          <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Logo">
+        </span>
+        <span class="logo__word">{{ clinic.name }}</span>
+      </a>
+    </div>
+
+    <div class="brand__mid">
+      <div class="brand__inset hero">
+        <h2 class="hero__title">Care calmly. Heal without worry.</h2>
+        <p class="hero__copy">Book Neurology and General Medicine consultations in Vidya Nagar, Hubballi with instant token slips and seamless queue updates.</p>
+      </div>
+
+      <div class="reel" aria-label="Patient & clinic stories">
+        <div class="reel__track">
+          <figure class="card" style="margin:0"><blockquote class="card__quote">"Booking Dr. Pradeep's neurology slot took under a minute. The printed token slip made check-in effortless."</blockquote><figcaption class="card__who"><span class="card__id"><span class="card__name">Ananya Desai</span><span class="card__role">Patient, Vidya Nagar</span></span><span class="avatar avatar--a" aria-hidden="true">AD</span></figcaption></figure>
+          <figure class="card" style="margin:0"><blockquote class="card__quote">"Our morning patient queue stays chronological and organized. Post-consultation notes sync straight to the patient."</blockquote><figcaption class="card__who"><span class="card__id"><span class="card__name">Dr. Raghavendra K.</span><span class="card__role">Senior Neurologist</span></span><span class="avatar avatar--b" aria-hidden="true">RK</span></figcaption></figure>
+          <figure class="card" style="margin:0"><blockquote class="card__quote">"Walk-in patients and online bookings never clash anymore. Reception runs smoothly even on peak Saturday mornings."</blockquote><figcaption class="card__who"><span class="card__id"><span class="card__name">Reception Desk</span><span class="card__role">Poorna Pragna, Hubballi</span></span><span class="avatar avatar--c" aria-hidden="true">PP</span></figcaption></figure>
+          <figure class="card" aria-hidden="true" style="margin:0"><blockquote class="card__quote">"Booking Dr. Pradeep's neurology slot took under a minute. The printed token slip made check-in effortless."</blockquote><figcaption class="card__who"><span class="card__id"><span class="card__name">Ananya Desai</span><span class="card__role">Patient, Vidya Nagar</span></span><span class="avatar avatar--a" aria-hidden="true">AD</span></figcaption></figure>
+          <figure class="card" aria-hidden="true" style="margin:0"><blockquote class="card__quote">"Our morning patient queue stays chronological and organized. Post-consultation notes sync straight to the patient."</blockquote><figcaption class="card__who"><span class="card__id"><span class="card__name">Dr. Raghavendra K.</span><span class="card__role">Senior Neurologist</span></span><span class="avatar avatar--b" aria-hidden="true">RK</span></figcaption></figure>
+          <figure class="card" aria-hidden="true" style="margin:0"><blockquote class="card__quote">"Walk-in patients and online bookings never clash anymore. Reception runs smoothly even on peak Saturday mornings."</blockquote><figcaption class="card__who"><span class="card__id"><span class="card__name">Reception Desk</span><span class="card__role">Poorna Pragna, Hubballi</span></span><span class="avatar avatar--c" aria-hidden="true">PP</span></figcaption></figure>
+        </div>
+      </div>
+
+      <div class="brand__inset trust">
+        <div class="trust__rule"><span class="trust__label">Departments &amp; Services</span></div>
+        <div class="marks">
+          <div class="marks__row">
+            <span class="mark">Neurology</span>
+            <span class="mark">General Medicine</span>
+            <span class="mark">Stroke Care</span>
+          </div>
+          <div class="marks__row">
+            <span class="mark">24/7 Emergency</span>
+            <span class="mark">Vidya Nagar · Hubballi</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="brand__inset brand__bottom">
+      <p class="legal">&copy; 2026 {{ clinic.name }} · Hubballi, Karnataka 580021</p>
+    </div>
+  </aside>
+
+  <!-- ============================ AUTH PANEL ============================ -->
+  <main class="auth">
+    <div class="auth__main">
+      <section class="panel" aria-labelledby="signin-title">
+        <h1 class="panel__title" id="signin-title">Hello again!</h1>
+        <p class="panel__sub">Sign in to carry on.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-wrap">
+              {% for category, msg in messages %}
+                <div class="flash-msg flash-{{ category }}">{{ msg }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <!-- Role Selector Tabs -->
+        <div class="role-tabs" role="tablist" aria-label="Select portal role">
+          <button type="button" class="role-tab {% if selected_role == 'patient' %}active{% endif %}" data-role="patient">Patient</button>
+          <button type="button" class="role-tab {% if selected_role == 'doctor' %}active{% endif %}" data-role="doctor">Doctor</button>
+          <button type="button" class="role-tab {% if selected_role == 'admin' %}active{% endif %}" data-role="admin">Admin</button>
+        </div>
+
+        <div class="or or--top" role="separator"><span>Sign in with your account</span></div>
+
+        <form class="form" id="signin" method="POST" action="{{ url_for('login', next=request.args.get('next', '')) }}" novalidate>
+          <input type="hidden" name="role" id="role-input" value="{{ selected_role or 'patient' }}">
+
+          <div class="field">
+            <label class="label" for="identity">Email address</label>
+            <div class="control">
+              <svg class="control__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              <input class="input" id="identity" name="email" type="email" autocomplete="username" placeholder="Enter your email" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="label" for="password">Password</label>
+            <div class="control">
+              <svg class="control__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+              <button class="reveal" type="button" aria-label="Show password" aria-pressed="false" aria-controls="password">
+                <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-off" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="row">
+            <label class="check">
+              <input type="checkbox" name="remember" checked>
+              <span class="check__box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <span class="check__text">Remember me</span>
+            </label>
+            <a class="link-strong" href="{{ url_for('forgot_password') }}">Forgot password?</a>
+          </div>
+
+          <div class="cta-slot"><button class="cta" type="submit">Sign in</button></div>
+        </form>
+
+        <p class="switch">New patient? <a href="{{ url_for('register') }}">Create an account</a></p>
+      </section>
+    </div>
+
+    <nav class="auth__foot" aria-label="Clinic links">
+      <a href="{{ url_for('index') }}">Home</a>
+      <a href="{{ url_for('register') }}">Register</a>
+      <a href="tel:+918362374500">Reception</a>
+    </nav>
+  </main>
+</div>
+
+<script>
+(() => {
+  const roleInput = document.getElementById('role-input');
+  document.querySelectorAll('.role-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      roleInput.value = tab.dataset.role;
+    });
+  });
+
+  const btn = document.querySelector('.reveal');
+  const pw = document.getElementById('password');
+  btn.addEventListener('click', () => {
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', String(show));
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    btn.querySelector('.eye-open').hidden = show;
+    btn.querySelector('.eye-off').hidden = !show;
+  });
+
+  document.getElementById('signin').addEventListener('submit', e => {
+    const bad = [...e.target.querySelectorAll('.input')].find(i => !i.value.trim());
+    if (bad) {
+      e.preventDefault();
+      bad.focus();
+    }
+  });
+})();
+
+(() => {
+  const root = document.documentElement;
+  if (!root.classList.contains('is-entering')) return;
+  let started = false;
+
+  const EXPO   = 'cubic-bezier(.16,1,.3,1)';
+  const QUINT  = 'cubic-bezier(.22,1,.36,1)';
+  const DRAW   = 'cubic-bezier(.65,0,.35,1)';
+  const SOFT   = 'cubic-bezier(.33,1,.68,1)';
+
+  const start = () => {
+    if (started) return;
+    started = true;
+    clearTimeout(window.__entranceFailsafe);
+    try { run(); } catch (e) { root.classList.remove('is-entering'); }
+  };
+  Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 400))])
+    .then(() => requestAnimationFrame(start));
+
+  function run() {
+    const $  = (s, c = document) => c.querySelector(s);
+    const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+    const W = innerWidth, H = innerHeight;
+
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;width:calc(100 * var(--u))';
+    document.body.appendChild(probe);
+    const u = probe.getBoundingClientRect().width / 100 || 1;
+    probe.remove();
+    const k = matchMedia('(max-width:739.98px)').matches ? .75 : 1;
+    const d = px => +(px * u * k).toFixed(2);
+
+    const anims = [], restores = [];
+    const inView = el => { const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < H && r.right > 0 && r.left < W; };
+    const play = (el, frames, delay, duration, easing, pseudoElement) => {
+      const opts = { delay, duration, easing, fill: 'both' };
+      if (pseudoElement) opts.pseudoElement = pseudoElement;
+      anims.push(el.animate(frames, opts));
+    };
+
+    const RISE = (el, t, dur = 950, stagger = 90) => {
+      if (!el || !inView(el)) return t;
+      splitLines(el).forEach((line, i) =>
+        play(line, [{ transform: 'translateY(125%)' }, { transform: 'none' }], t + i * stagger, dur, EXPO));
+    };
+    const SETTLE = (el, t, y = 10, dur = 640, scale) => {
+      if (!el || !inView(el)) return;
+      const from = `translate3d(0,${d(y)}px,0)` + (scale ? ` scale(${scale})` : '');
+      play(el, [{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], t, dur, QUINT);
+    };
+    const LIFT = (el, t) => {
+      if (!el || !inView(el)) return;
+      play(el, [{ opacity: 0, transform: `translate3d(0,${d(28)}px,0) scale(.985)` }, { opacity: 1, transform: 'none' }], t, 1050, EXPO);
+    };
+    const DRAWN = (el, pseudo, t, origin) => {
+      if (!el || !inView(el)) return;
+      const base = getComputedStyle(el, pseudo).transform;
+      const b = base && base !== 'none' ? base + ' ' : '';
+      play(el, [{ opacity: 1, transformOrigin: origin, transform: b + 'scaleX(0)' },
+                { opacity: 1, transformOrigin: origin, transform: b + 'scaleX(1)' }], t, 760, DRAW, pseudo);
+    };
+    const PRESENCE = (el, t, dur = 520) => {
+      if (!el || !inView(el)) return;
+      play(el, [{ opacity: 0 }, { opacity: 1 }], t, dur, SOFT);
+    };
+
+    function splitLines(el) {
+      const original = el.innerHTML;
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const words = el.textContent.trim().split(/\s+/);
+      el.innerHTML = words.map(w => `<span class="e-w">${esc(w)}</span>`).join(' ');
+      const lines = []; let top = null;
+      $$('.e-w', el).forEach(s => { if (s.offsetTop !== top) { top = s.offsetTop; lines.push([]); } lines[lines.length - 1].push(s.textContent); });
+      el.innerHTML = lines.map(l => `<span class="e-line"><span class="e-in">${l.map(esc).join(' ')}</span></span>`).join('');
+      restores.push(() => { el.innerHTML = original; });
+      return $$('.e-in', el);
+    }
+
+    SETTLE($('.logo__mark'), 0, 0, 760, .86);
+    if (inView($('.logo__word')))
+      play($('.logo__word'), [{ opacity: 1, clipPath: 'inset(-30% 100% -30% 0)', transform: `translate3d(${-d(8)}px,0,0)` },
+                              { opacity: 1, clipPath: 'inset(-30% -6% -30% 0)', transform: 'none' }], 90, 860, EXPO);
+
+    RISE($('.hero__title'), 160);
+    RISE($('.panel__title'), 320, 860);
+    SETTLE($('.panel__sub'), 430, 8, 600);
+    SETTLE($('.role-tabs'), 500, 10, 680, .985);
+
+    const orTop = $('.or--top');
+    DRAWN(orTop, '::before', 560, 'right center');
+    DRAWN(orTop, '::after', 560, 'left center');
+    PRESENCE($('.or--top span'), 600, 480);
+
+    SETTLE($('.hero__copy'), 470, 12, 720);
+
+    $$('.form .field, .form .row').forEach((el, i) => SETTLE(el, 620 + i * 70, 10, 620));
+    SETTLE($('.cta-slot'), 840, 10, 680, .985);
+
+    $$('.card').filter(inView)
+      .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+      .forEach((c, i) => LIFT(c, 620 + i * 90));
+
+    const or = $('.or:not(.or--top)');
+    DRAWN(or, '::before', 900, 'right center');
+    DRAWN(or, '::after', 900, 'left center');
+    PRESENCE($('.or:not(.or--top) span'), 940, 480);
+    SETTLE($('.demo-box'), 960, 8, 560);
+
+    const rule = $('.trust__rule');
+    DRAWN(rule, '::before', 1000, 'right center');
+    DRAWN(rule, '::after', 1000, 'left center');
+    PRESENCE($('.trust__label'), 1060);
+    PRESENCE($('.switch'), 1080);
+    $$('.marks__row').forEach((el, i) => PRESENCE(el, 1140 + i * 80, 600));
+    $$('.auth__foot a').forEach((el, i) => PRESENCE(el, 1160 + i * 40, 480));
+    PRESENCE($('.legal'), 1280, 520);
+
+    root.classList.remove('is-entering');
+
+    Promise.all(anims.map(a => a.finished)).then(() => {
+      anims.forEach(a => a.cancel());
+      restores.forEach(f => f());
+    }, () => restores.forEach(f => f()));
+  }
+})();
+</script>
+</body>
+</html>

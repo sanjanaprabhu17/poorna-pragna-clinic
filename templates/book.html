@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment | {{ clinic.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="card form-card" style="max-width:640px;">
+    <h2 class="section-title" style="margin-bottom:0.25rem;">Book an Appointment</h2>
+    <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1.25rem;">
+      Choose a specialist, date, and available time slot. Past dates and already-booked slots are automatically disabled.
+    </p>
+
+    <form method="POST" action="{{ url_for('book_appointment') }}">
+      <div class="form-group">
+        <label for="doctor_id">Select Doctor</label>
+        <select id="doctor_id" name="doctor_id" class="form-control" required>
+          <option value="">-- Choose Specialist --</option>
+          {% for doc in doctors %}
+            <option value="{{ doc.id }}" {% if preselect_doctor == doc.id %}selected{% endif %}>
+              {{ doc.name }} ({{ doc.specialization }}) | {{ doc.available_days }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="appointment_date">Appointment Date</label>
+        <input
+          type="date"
+          id="appointment_date"
+          name="appointment_date"
+          class="form-control"
+          min="{{ today_iso }}"
+          data-no-past
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Available Time Slots</label>
+        <p id="slot-status" style="font-size:0.88rem; color:var(--muted);">
+          Select a doctor and date to view available time slots.
+        </p>
+        <input type="hidden" id="time_slot" name="time_slot" required />
+        <div id="slot-container" class="slot-grid"></div>
+      </div>
+
+      <div class="form-group">
+        <label for="symptoms">Symptoms / Reason for Visit</label>
+        <textarea
+          id="symptoms"
+          name="symptoms"
+          rows="3"
+          class="form-control"
+          required
+          placeholder="Briefly describe your symptoms or reason for consultation..."
+        ></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-accent" style="width:100%;">Confirm Appointment</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

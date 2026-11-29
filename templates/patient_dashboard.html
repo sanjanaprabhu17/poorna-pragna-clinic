@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Patient Dashboard | {{ clinic.name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top:1.75rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <div>
+      <h2 class="section-title" style="margin-bottom:0.2rem;">Welcome, {{ patient.name }}</h2>
+      <p style="color:var(--muted); font-size:0.9rem;">
+        {{ patient.age }} yrs, {{ patient.gender }} | Phone: {{ patient.phone }} | Email: {{ patient.email }}
+      </p>
+    </div>
+    <a href="{{ url_for('book_appointment') }}" class="btn btn-accent">+ Book New Appointment</a>
+  </div>
+
+  <div class="card" style="margin-bottom:1.75rem;">
+    <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Upcoming Appointments</h3>
+    {% if upcoming %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Doctor</th>
+              <th>Date &amp; Time</th>
+              <th>Symptoms</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appt in upcoming %}
+              <tr>
+                <td><strong>{{ appt.token_number }}</strong></td>
+                <td>
+                  {{ appt.doctor_name }}<br />
+                  <small style="color:var(--muted);">{{ appt.specialization }}</small>
+                </td>
+                <td>{{ appt.appointment_date }}<br /><small>{{ appt.time_slot }}</small></td>
+                <td>{{ appt.symptoms }}</td>
+                <td><span class="badge badge-{{ appt.status }}">{{ appt.status }}</span></td>
+                <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                  <a href="{{ url_for('appointment_slip', appt_id=appt.id) }}" class="btn btn-outline btn-sm">Slip</a>
+                  <form method="POST" action="{{ url_for('patient_cancel_appointment', appt_id=appt.id) }}" onsubmit="return confirm('Cancel this appointment?');">
+                    <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color:var(--muted);">No upcoming appointments scheduled.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Past &amp; Cancelled Appointments</h3>
+    {% if past %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Doctor</th>
+              <th>Date &amp; Time</th>
+              <th>Symptoms &amp; Notes</th>
+              <th>Status</th>
+              <th>Slip</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appt in past %}
+              <tr>
+                <td><strong>{{ appt.token_number }}</strong></td>
+                <td>{{ appt.doctor_name }}</td>
+                <td>{{ appt.appointment_date }}<br /><small>{{ appt.time_slot }}</small></td>
+                <td>
+                  <strong>Symptoms:</strong> {{ appt.symptoms }}
+                  {% if appt.diagnosis %}
+                    <div style="margin-top:0.25rem; font-size:0.86rem;"><strong>Diagnosis:</strong> {{ appt.diagnosis }}</div>
+                  {% endif %}
+                  {% if appt.vitals %}
+                    <div style="margin-top:0.2rem; font-size:0.83rem; color:var(--muted);"><strong>Vitals:</strong> {{ appt.vitals }}</div>
+                  {% endif %}
+                  {% if appt.prescription %}
+                    <div style="margin-top:0.35rem; padding:0.4rem 0.6rem; background:var(--primary-light); border-radius:6px; font-size:0.84rem;">
+                      <strong>Prescription (Rx):</strong> {{ appt.prescription }}
+                    </div>
+                  {% endif %}
+                  {% if appt.consultation_notes %}
+                    <div style="margin-top:0.35rem; padding:0.4rem 0.6rem; background:var(--bg); border-radius:6px; font-size:0.84rem;">
+                      <strong>Doctor Notes:</strong> {{ appt.consultation_notes }}
+                    </div>
+                  {% endif %}
+                  {% if appt.follow_up_date %}
+                    <div style="margin-top:0.25rem; font-size:0.82rem; color:var(--primary-dark);"><strong>Follow-Up:</strong> {{ appt.follow_up_date }}</div>
+                  {% endif %}
+                </td>
+                <td><span class="badge badge-{{ appt.status }}">{{ appt.status }}</span></td>
+                <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                  <a href="{{ url_for('appointment_slip', appt_id=appt.id) }}" class="btn btn-outline btn-sm">Payment Slip</a>
+                  <a href="{{ url_for('prescription_slip', appt_id=appt.id) }}" class="btn btn-primary btn-sm">Rx Slip</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color:var(--muted);">No past appointments found.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

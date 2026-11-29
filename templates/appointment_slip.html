@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Appointment Slip {{ appt.token_number }} | {{ clinic.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="slip-box">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; border-bottom:1px solid var(--border); padding-bottom:1rem; margin-bottom:1rem;">
+      <div>
+        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="{{ clinic.name }} Logo" class="slip-logo" />
+        <h2 style="color:var(--primary-dark);">{{ clinic.name }}</h2>
+        <p style="font-size:0.85rem; color:var(--muted);">{{ clinic.address }}</p>
+        <p style="font-size:0.85rem; color:var(--muted);">Reception: {{ clinic.reception_phone }} | Emergency: {{ clinic.emergency_phone }}</p>
+      </div>
+      <div style="text-align:right;">
+        <span class="badge badge-{{ appt.status }}">{{ appt.status }}</span>
+        {% if appt.is_walk_in %}
+          <span class="spec-pill" style="display:block; margin-top:0.35rem;">Walk-In</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="text-align:center;">
+      <div style="font-size:0.85rem; color:var(--muted); text-transform:uppercase; font-weight:700;">Appointment Token Number</div>
+      <div class="slip-token">{{ appt.token_number }}</div>
+    </div>
+
+    <div class="grid-2" style="margin-top:1.25rem; font-size:0.93rem;">
+      <div>
+        <h4 style="color:var(--primary-dark); margin-bottom:0.4rem;">Patient Details</h4>
+        <p><strong>Name:</strong> {{ appt.patient_name }}</p>
+        <p><strong>Age / Gender:</strong> {{ appt.patient_age }} yrs / {{ appt.patient_gender }}</p>
+        <p><strong>Phone:</strong> {{ appt.patient_phone }}</p>
+      </div>
+      <div>
+        <h4 style="color:var(--primary-dark); margin-bottom:0.4rem;">Consultation Details</h4>
+        <p><strong>Doctor:</strong> {{ appt.doctor_name }}</p>
+        <p><strong>Department:</strong> {{ appt.specialization }}</p>
+        <p><strong>Date &amp; Time:</strong> {{ appt.appointment_date }} at {{ appt.time_slot }}</p>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem; padding-top:0.85rem; border-top:1px solid var(--border); font-size:0.92rem;">
+      <p><strong>Symptoms / Reason:</strong> {{ appt.symptoms }}</p>
+    </div>
+
+    <div style="margin-top:1rem; padding:0.85rem; background:#f8fafc; border:1px solid var(--border); border-radius:8px; font-size:0.9rem;">
+      <h4 style="color:var(--primary-dark); margin-bottom:0.35rem;">Payment Receipt</h4>
+      <p>
+        <strong>Status:</strong> <span class="badge badge-{{ appt.payment_status }}">{{ appt.payment_status }}</span>
+        {% if appt.payment_amount %}
+          &nbsp;|&nbsp; <strong>Amount:</strong> &#8377;{{ appt.payment_amount }}
+        {% endif %}
+        {% if appt.payment_method %}
+          &nbsp;|&nbsp; <strong>Method:</strong> {{ appt.payment_method }}
+        {% endif %}
+      </p>
+      {% if appt.transaction_ref %}
+        <p style="margin-top:0.25rem;"><strong>Transaction Ref:</strong> {{ appt.transaction_ref }}</p>
+      {% endif %}
+      {% if appt.paid_at %}
+        <p style="margin-top:0.25rem;"><strong>Paid At:</strong> {{ appt.paid_at }}</p>
+      {% endif %}
+    </div>
+
+    <div class="no-print" style="margin-top:1.5rem; display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
+      <button onclick="window.print()" class="btn btn-primary">Print Appointment Slip</button>
+      {% if session.get('role') == 'patient' %}
+        <a href="{{ url_for('patient_dashboard') }}" class="btn btn-outline">Go to My Appointments</a>
+      {% elif session.get('role') == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline">Back to Admin Console</a>
+      {% else %}
+        <a href="{{ url_for('index') }}" class="btn btn-outline">Back to Home</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

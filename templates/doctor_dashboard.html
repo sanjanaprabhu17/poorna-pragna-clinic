@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Doctor Dashboard | {{ clinic.name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="margin-top:1.75rem;">
+  <div style="margin-bottom:1.5rem;">
+    <h2 class="section-title" style="margin-bottom:0.2rem;">{{ doctor.name }} — Consultation Queue</h2>
+    <p style="color:var(--muted); font-size:0.9rem;">
+      {{ doctor.specialization }} | {{ doctor.qualification }} | Schedule: {{ doctor.available_days }} ({{ doctor.start_time | fmt_time_24 }} – {{ doctor.end_time | fmt_time_24 }})
+    </p>
+  </div>
+
+  <!-- Today's Queue -->
+  <div class="card" style="margin-bottom:1.75rem;">
+    <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Today's Patient Queue ({{ today_iso }})</h3>
+    {% if today_queue %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time &amp; Token</th>
+              <th>Patient Details</th>
+              <th>Symptoms</th>
+              <th>Status</th>
+              <th>Post-Consultation Notes &amp; Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appt in today_queue %}
+              <tr>
+                <td>
+                  <strong>{{ appt.time_slot }}</strong><br />
+                  <small style="color:var(--muted);">{{ appt.token_number }}</small>
+                </td>
+                <td>
+                  <strong>{{ appt.patient_name }}</strong><br />
+                  <small style="color:var(--muted);">{{ appt.age }} yrs, {{ appt.gender }} | {{ appt.phone }}</small>
+                </td>
+                <td>{{ appt.symptoms }}</td>
+                <td><span class="badge badge-{{ appt.status }}">{{ appt.status }}</span></td>
+                <td style="min-width:300px;">
+                  <form method="POST" action="{{ url_for('doctor_update_appointment', appt_id=appt.id) }}">
+                    <input
+                      type="text"
+                      name="vitals"
+                      value="{{ appt.vitals or '' }}"
+                      class="form-control"
+                      placeholder="Vitals (e.g. BP 120/80, Temp 98.4°F)"
+                      style="margin-bottom:0.4rem; font-size:0.85rem;"
+                    />
+                    <input
+                      type="text"
+                      name="diagnosis"
+                      value="{{ appt.diagnosis or '' }}"
+                      class="form-control"
+                      placeholder="Diagnosed Illness / Condition"
+                      style="margin-bottom:0.4rem; font-size:0.85rem;"
+                    />
+                    <textarea
+                      name="prescription"
+                      rows="2"
+                      class="form-control"
+                      placeholder="Doctor's Prescription (Medicines & Dosage)..."
+                      style="margin-bottom:0.4rem; font-size:0.85rem;"
+                    >{{ appt.prescription or '' }}</textarea>
+                    <textarea
+                      name="consultation_notes"
+                      rows="2"
+                      class="form-control"
+                      placeholder="Additional consultation notes..."
+                      style="margin-bottom:0.4rem; font-size:0.85rem;"
+                    >{{ appt.consultation_notes or '' }}</textarea>
+                    <div style="display:flex; gap:0.45rem; align-items:center; flex-wrap:wrap; margin-bottom:0.45rem;">
+                      <label style="font-size:0.8rem; color:var(--muted);">Follow-up:</label>
+                      <input type="date" name="follow_up_date" value="{{ appt.follow_up_date or '' }}" class="form-control" style="width:auto; padding:0.25rem 0.5rem; font-size:0.82rem;" min="{{ today_iso }}" data-no-past />
+                    </div>
+                    <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                      <button type="submit" class="btn btn-outline btn-sm">Save Record</button>
+                      <a href="{{ url_for('prescription_slip', appt_id=appt.id) }}" class="btn btn-outline btn-sm">Rx Slip</a>
+                      {% if appt.status != 'Completed' %}
+                        <button type="submit" name="mark_completed" value="1" class="btn btn-accent btn-sm">Mark Completed</button>
+                      {% endif %}
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color:var(--muted);">No patients scheduled for today.</p>
+    {% endif %}
+  </div>
+
+  <div class="grid-2">
+    <!-- Upcoming Appointments -->
+    <div class="card">
+      <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Upcoming Appointments</h3>
+      {% if upcoming_rows %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date &amp; Slot</th>
+                <th>Patient</th>
+                <th>Symptoms</th>
+                <th>Status &amp; Slip</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for appt in upcoming_rows %}
+                <tr>
+                  <td>{{ appt.appointment_date }}<br /><small>{{ appt.time_slot }}</small></td>
+                  <td>{{ appt.patient_name }}<br /><small style="color:var(--muted);">{{ appt.age }}y, {{ appt.gender }}</small></td>
+                  <td>{{ appt.symptoms }}</td>
+                  <td>
+                    <span class="badge badge-{{ appt.status }}">{{ appt.status }}</span><br />
+                    <a href="{{ url_for('prescription_slip', appt_id=appt.id) }}" class="btn btn-outline btn-sm" style="margin-top:0.35rem;">Rx Slip</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="color:var(--muted);">No upcoming appointments.</p>
+      {% endif %}
+    </div>
+
+    <!-- Block Unavailable Dates -->
+    <div class="card">
+      <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Block Unavailable Dates</h3>
+      <form method="POST" action="{{ url_for('doctor_block_date') }}" style="margin-bottom:1.25rem;">
+        <div class="form-group">
+          <label for="blocked_date">Date to Block</label>
+          <input type="date" id="blocked_date" name="blocked_date" class="form-control" min="{{ today_iso }}" data-no-past required />
+        </div>
+        <div class="form-group">
+          <label for="reason">Reason (optional)</label>
+          <input type="text" id="reason" name="reason" class="form-control" placeholder="e.g., Medical conference / Leave" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Block Date</button>
+      </form>
+
+      {% if blocked_dates %}
+        <h4 style="font-size:0.95rem; margin-bottom:0.5rem;">Currently Blocked Dates</h4>
+        <ul style="list-style:none;">
+          {% for blk in blocked_dates %}
+            <li style="display:flex; justify-content:space-between; align-items:center; padding:0.45rem 0; border-bottom:1px solid var(--border); font-size:0.9rem;">
+              <span>
+                <strong>{{ blk.blocked_date }}</strong>
+                {% if blk.reason %} — {{ blk.reason }}{% endif %}
+              </span>
+              <form method="POST" action="{{ url_for('doctor_unblock_date', block_id=blk.id) }}">
+                <button type="submit" class="btn btn-outline btn-sm">Unblock</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p style="color:var(--muted); font-size:0.9rem;">No blocked dates.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
