@@ -16,7 +16,7 @@
           <option value="">-- Choose Specialist --</option>
           {% for doc in doctors %}
             <option value="{{ doc.id }}" {% if preselect_doctor == doc.id %}selected{% endif %}>
-              {{ doc.name }} ({{ doc.specialization }}) | {{ doc.available_days }}
+              {{ doc.name }} ({{ doc.specialization }})
             </option>
           {% endfor %}
         </select>

@@ -21,8 +21,9 @@ from db import (
     generate_token_number,
     get_db,
     init_db,
-    slot_sort_key,
 )
+from dsa import PatientQueue, merge_sort_appointments
+from models import build_user_from_row
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "poorna-pragna-neuro-hubballi-secret-2026")
@@ -268,21 +269,18 @@ def login():
             flash("Invalid email or password.", "danger")
             return render_template("login.html", selected_role=selected_role)
 
+        domain_user = build_user_from_row(role, user)
         session.clear()
-        session["user_id"] = user["id"]
-        session["role"] = role
-        session["user_name"] = user["name"]
+        session["user_id"] = domain_user.id
+        session["role"] = domain_user.role
+        session["user_name"] = domain_user.name
 
-        flash(f"Welcome back, {user['name']}!", "success")
+        flash(f"Welcome back, {domain_user.name}!", "success")
         next_url = request.args.get("next")
         if next_url and next_url.startswith("/"):
             return redirect(next_url)
 
-        if role == "patient":
-            return redirect(url_for("patient_dashboard"))
-        if role == "doctor":
-            return redirect(url_for("doctor_dashboard"))
-        return redirect(url_for("admin_dashboard"))
+        return redirect(url_for(domain_user.dashboard_endpoint()))
 
     return render_template("login.html", selected_role=selected_role)
 
@@ -684,8 +682,12 @@ def doctor_dashboard():
         (doc_id, today_str),
     ).fetchall()
 
-    # Sort today's queue chronologically by time_slot
-    today_queue = sorted(today_rows, key=lambda r: slot_sort_key(r["time_slot"]))
+    # Sort today's queue chronologically using hand-built Merge Sort & FIFO PatientQueue
+    sorted_today = merge_sort_appointments(today_rows)
+    fifo_queue = PatientQueue()
+    for row in sorted_today:
+        fifo_queue.enqueue(row)
+    today_queue = fifo_queue.to_list()
 
     upcoming_rows = conn.execute(
         """
@@ -702,13 +704,46 @@ def doctor_dashboard():
         "SELECT * FROM doctor_blocked_dates WHERE doctor_id = ? AND blocked_date >= ? ORDER BY blocked_date ASC",
         (doc_id, today_str),
     ).fetchall()
+    completed_rows = conn.execute(
+        """
+        SELECT a.*, p.name AS patient_name, p.age, p.gender, p.phone
+        FROM appointments a
+        JOIN patients p ON a.patient_id = p.id
+        WHERE a.doctor_id = ? AND a.status = 'Completed'
+        ORDER BY a.appointment_date DESC, a.id DESC
+        LIMIT 30
+        """,
+        (doc_id,),
+    ).fetchall()
+    live_row = conn.execute("SELECT value FROM clinic_settings WHERE key = 'live_token'").fetchone()
+    current_live_tok = live_row["value"] if live_row else ""
+    serving_patient = conn.execute(
+        """
+        SELECT a.token_number, a.time_slot, a.symptoms, p.name AS patient_name, p.age, p.gender, p.phone
+        FROM appointments a
+        JOIN patients p ON a.patient_id = p.id
+        WHERE a.token_number = ?
+        LIMIT 1
+        """,
+        (current_live_tok,),
+    ).fetchone()
     conn.close()
+
+    doc_stats = {
+        "today_total": len(today_queue),
+        "today_completed": sum(1 for r in today_queue if r["status"] == "Completed"),
+        "upcoming_total": len(upcoming_rows),
+        "blocked_total": len(blocked_dates),
+    }
 
     return render_template(
         "doctor_dashboard.html",
         doctor=doctor,
+        doc_stats=doc_stats,
+        serving_patient=serving_patient,
         today_queue=today_queue,
         upcoming_rows=upcoming_rows,
+        completed_rows=completed_rows,
         blocked_dates=blocked_dates,
     )
 
@@ -763,6 +798,65 @@ def doctor_update_appointment(appt_id):
     conn.commit()
     conn.close()
     flash(f"Updated medical record & prescription for {appt['token_number']}.", "success")
+    return redirect(url_for("doctor_dashboard"))
+
+
+@app.route("/doctor/call-token/<int:appt_id>", methods=["POST"])
+@login_required(role="doctor")
+def doctor_call_token(appt_id):
+    conn = get_db()
+    appt = conn.execute(
+        "SELECT token_number FROM appointments WHERE id = ? AND doctor_id = ?",
+        (appt_id, session["user_id"]),
+    ).fetchone()
+    if appt:
+        conn.execute(
+            "INSERT OR REPLACE INTO clinic_settings (key, value) VALUES ('live_token', ?)",
+            (appt["token_number"],),
+        )
+        conn.commit()
+        flash(f"Now serving {appt['token_number']} on Live OPD Queue.", "success")
+    conn.close()
+    return redirect(url_for("doctor_dashboard"))
+
+
+@app.route("/doctor/next-token", methods=["POST"])
+@login_required(role="doctor")
+def doctor_next_token():
+    doc_id = session["user_id"]
+    today_str = date.today().isoformat()
+    conn = get_db()
+    cur_row = conn.execute("SELECT value FROM clinic_settings WHERE key = 'live_token'").fetchone()
+    current_tok = cur_row["value"] if cur_row else ""
+
+    rows = conn.execute(
+        """
+        SELECT token_number, time_slot FROM appointments
+        WHERE doctor_id = ? AND appointment_date = ? AND status IN ('Confirmed', 'Pending')
+        """,
+        (doc_id, today_str),
+    ).fetchall()
+    ordered = merge_sort_appointments(rows)
+
+    if not ordered:
+        conn.close()
+        flash("No pending or confirmed patients left in today's queue.", "info")
+        return redirect(url_for("doctor_dashboard"))
+
+    tokens = [r["token_number"] for r in ordered]
+    if current_tok in tokens:
+        next_idx = (tokens.index(current_tok) + 1) % len(tokens)
+        next_tok = tokens[next_idx]
+    else:
+        next_tok = tokens[0]
+
+    conn.execute(
+        "INSERT OR REPLACE INTO clinic_settings (key, value) VALUES ('live_token', ?)",
+        (next_tok,),
+    )
+    conn.commit()
+    conn.close()
+    flash(f"Live OPD Queue advanced to {next_tok}.", "success")
     return redirect(url_for("doctor_dashboard"))
 
 

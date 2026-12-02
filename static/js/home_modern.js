@@ -1,4 +1,12 @@
 document.addEventListener("DOMContentLoaded", () => {
+  // Sticky navbar shadow on scroll
+  const navbar = document.querySelector(".navbar");
+  if (navbar) {
+    window.addEventListener("scroll", () => {
+      navbar.classList.toggle("scrolled", window.scrollY > 12);
+    }, { passive: true });
+  }
+
   // Staggered scroll-reveal for specialist cards
   const cards = Array.from(document.querySelectorAll(".doc-card"));
   if ("IntersectionObserver" in window) {

@@ -55,13 +55,13 @@
 
     <div class="container hero-grid">
       <div>
-        <div class="trust-badge">Trusted Neuro &amp; General Care in Hubballi</div>
-        <h1>Specialized <span>Neurology &amp; Medical Care</span> You Can Trust</h1>
-        <p class="hero-lead">
+        <div class="trust-badge hero-anim">Trusted Neuro &amp; General Care in Hubballi</div>
+        <h1 class="hero-anim hero-anim-delay-1">Specialized <span>Neurology &amp; Medical Care</span> You Can Trust</h1>
+        <p class="hero-lead hero-anim hero-anim-delay-2">
           Led by expert neurophysicians and general medicine specialists in Vidya Nagar, Hubballi. Book confirmed OPD slots online with instant token slips.
         </p>
 
-        <div class="hero-meta">
+        <div class="hero-meta hero-anim hero-anim-delay-3">
           <div><strong>Location:</strong> {{ clinic.address }}</div>
           <div>
             <strong>Emergency (24/7):</strong> <a href="tel:{{ clinic.emergency_phone | replace(' ', '') }}">{{ clinic.emergency_phone }}</a>
@@ -70,18 +70,18 @@
           </div>
         </div>
 
-        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+        <div class="hero-anim hero-anim-delay-4" style="display:flex; gap:0.75rem; flex-wrap:wrap;">
           {% if session.get('role') == 'patient' %}
-            <a href="{{ url_for('book_appointment') }}" class="btn btn-teal">Book Appointment</a>
+            <a href="{{ url_for('book_appointment') }}" class="btn btn-teal">Book Appointment <span class="btn-arrow">&rarr;</span></a>
           {% elif not session.get('role') %}
-            <a href="{{ url_for('login', role='patient') }}" class="btn btn-teal">Book Appointment</a>
+            <a href="{{ url_for('login', role='patient') }}" class="btn btn-teal">Book Appointment <span class="btn-arrow">&rarr;</span></a>
           {% endif %}
           <a href="#specialists" class="btn btn-outline">Meet Our Specialists</a>
         </div>
       </div>
 
       <!-- Quick Appointment Finder Card -->
-      <div class="finder-card">
+      <div class="finder-card hero-anim hero-anim-delay-2">
         <h2>Quick Appointment Finder</h2>
         <p>Check open consultation slots by department and date.</p>
 
@@ -162,21 +162,10 @@
             </div>
 
             <div>
-              <div class="doc-details">
-                <div class="doc-detail-row">
-                  <span>Available Days</span>
-                  <strong>{{ doc.available_days }}</strong>
-                </div>
-                <div class="doc-detail-row">
-                  <span>Timings</span>
-                  <strong>{{ doc.start_time | fmt_time_24 }} – {{ doc.end_time | fmt_time_24 }}</strong>
-                </div>
-              </div>
-
               {% if session.get('role') == 'patient' %}
-                <a href="{{ url_for('book_appointment', doctor_id=doc.id) }}" class="btn btn-teal" style="width:100%;">Book Appointment</a>
+                <a href="{{ url_for('book_appointment', doctor_id=doc.id) }}" class="btn btn-teal" style="width:100%;">Book Appointment <span class="btn-arrow">&rarr;</span></a>
               {% else %}
-                <a href="{{ url_for('login', role='patient', next=url_for('book_appointment', doctor_id=doc.id)) }}" class="btn btn-teal" style="width:100%;">Book Appointment</a>
+                <a href="{{ url_for('login', role='patient', next=url_for('book_appointment', doctor_id=doc.id)) }}" class="btn btn-teal" style="width:100%;">Book Appointment <span class="btn-arrow">&rarr;</span></a>
               {% endif %}
             </div>
           </article>

@@ -53,6 +53,12 @@ a {
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
+  transition: box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.navbar.scrolled {
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.98);
 }
 
 .navbar-inner {
@@ -161,6 +167,51 @@ a {
   padding: 3.5rem 0 4rem;
 }
 
+.hero::before {
+  content: "";
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  right: -120px;
+  top: -160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.12) 0%, rgba(15, 118, 110, 0.05) 55%, transparent 72%);
+  pointer-events: none;
+  animation: floatOrb 10s ease-in-out infinite alternate;
+}
+
+@keyframes floatOrb {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(-28px, 22px, 0) scale(1.06); }
+}
+
+.hero-anim {
+  opacity: 0;
+  transform: translateY(16px);
+  animation: heroEnter 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hero-anim-delay-1 { animation-delay: 0.08s; }
+.hero-anim-delay-2 { animation-delay: 0.16s; }
+.hero-anim-delay-3 { animation-delay: 0.24s; }
+.hero-anim-delay-4 { animation-delay: 0.32s; }
+
+@keyframes heroEnter {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.btn .btn-arrow {
+  display: inline-block;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn:hover .btn-arrow {
+  transform: translateX(4px);
+}
+
 .hero-wave {
   position: absolute;
   inset: 0;
@@ -247,6 +298,12 @@ a {
   border-radius: 18px;
   padding: 1.75rem;
   box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+}
+
+.finder-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 52px rgba(15, 118, 110, 0.12);
 }
 
 .finder-card h2 {
@@ -303,6 +360,23 @@ a {
 
 .finder-result.show {
   display: block;
+  animation: slideFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideFadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::before, .hero-wave path, .pulse-dot, .hero-anim {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .doc-card, .finder-card, .btn .btn-arrow {
+    transition: none !important;
+  }
 }
 
 /* Live Clinic Status Strip */
