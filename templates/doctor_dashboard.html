@@ -45,11 +45,22 @@
         {% endif %}
       </div>
     </div>
-    <form method="POST" action="{{ url_for('doctor_next_token') }}">
-      <button type="submit" class="btn" style="background:#fff; color:var(--primary-dark); font-weight:700;">
-        Next Patient &rarr;
-      </button>
-    </form>
+    <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center;">
+      {% if next_patient %}
+        <a href="{{ next_patient | whatsapp_url }}" target="_blank" rel="noopener" class="btn" style="background:#25D366; color:#fff; font-weight:700;">
+          WhatsApp Next ({{ next_patient.patient_name }})
+        </a>
+      {% elif serving_patient %}
+        <a href="{{ serving_patient | whatsapp_url }}" target="_blank" rel="noopener" class="btn" style="background:#25D366; color:#fff; font-weight:700;">
+          WhatsApp Patient
+        </a>
+      {% endif %}
+      <form method="POST" action="{{ url_for('doctor_next_token') }}">
+        <button type="submit" class="btn" style="background:#fff; color:var(--primary-dark); font-weight:700;">
+          Next Patient &rarr;
+        </button>
+      </form>
+    </div>
   </div>
 
   <!-- 4 Separate Section Buttons -->
@@ -100,6 +111,9 @@
                       <button type="submit" class="btn btn-outline btn-sm">Call Token</button>
                     </form>
                   {% endif %}
+                  <a href="{{ appt | whatsapp_url }}" target="_blank" rel="noopener" class="btn btn-sm" style="margin-top:0.3rem; background:#25D366; color:#fff;">
+                    WhatsApp Alert
+                  </a>
                 </td>
                 <td>
                   <strong>{{ appt.patient_name }}</strong><br />
@@ -145,7 +159,6 @@
                     </div>
                     <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
                       <button type="submit" class="btn btn-outline btn-sm">Save Record</button>
-                      <a href="{{ url_for('prescription_slip', appt_id=appt.id) }}" class="btn btn-outline btn-sm">Rx Slip</a>
                       {% if appt.status != 'Completed' %}
                         <button type="submit" name="mark_completed" value="1" class="btn btn-accent btn-sm">Mark Completed</button>
                       {% endif %}
@@ -196,7 +209,6 @@
                     <input type="hidden" name="follow_up_date" value="{{ appt.follow_up_date or '' }}" />
                     <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
                       <button type="submit" class="btn btn-outline btn-sm">Save Record</button>
-                      <a href="{{ url_for('prescription_slip', appt_id=appt.id) }}" class="btn btn-outline btn-sm">Rx Slip</a>
                     </div>
                   </form>
                 </td>
@@ -222,7 +234,7 @@
               <th>Patient</th>
               <th>Diagnosis &amp; Vitals</th>
               <th>Prescription (Rx)</th>
-              <th>Slip</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -235,7 +247,7 @@
                   {% if appt.vitals %}<div style="font-size:0.82rem; color:var(--muted);">{{ appt.vitals }}</div>{% endif %}
                 </td>
                 <td>{{ appt.prescription or '—' }}</td>
-                <td><a href="{{ url_for('prescription_slip', appt_id=appt.id) }}" class="btn btn-primary btn-sm">Rx Slip</a></td>
+                <td><span class="badge badge-{{ appt.status }}">{{ appt.status }}</span></td>
               </tr>
             {% endfor %}
           </tbody>

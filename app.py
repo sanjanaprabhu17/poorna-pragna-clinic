@@ -17,6 +17,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import (
     DAY_ABBR,
+    generate_patient_uid,
     generate_time_slots,
     generate_token_number,
     get_db,
@@ -69,6 +70,64 @@ def fmt_time_24(time_24_str):
         return datetime.strptime(time_24_str, "%H:%M").strftime("%I:%M %p").lstrip("0")
     except ValueError:
         return time_24_str
+
+
+def format_indian_phone(phone: str) -> str:
+    digits = "".join(ch for ch in (phone or "") if ch.isdigit())
+    if len(digits) == 10:
+        return "91" + digits
+    return digits
+
+
+def build_whatsapp_message(patient_name: str, token_number: str, doctor_name: str, time_slot: str) -> str:
+    return (
+        f"Hello {patient_name}, your appointment token {token_number} with {doctor_name} "
+        f"at Poorna Pragna Medical and Neuro Centre, Vidya Nagar, Hubballi is UP NEXT "
+        f"(scheduled at {time_slot}). Please visit the clinic now!"
+    )
+
+
+@app.template_filter("whatsapp_url")
+def whatsapp_url_filter(appt):
+    """Generate a pre-filled wa.me link to alert the patient that their token is next."""
+    from urllib.parse import quote
+    phone = format_indian_phone(appt["phone"] if "phone" in appt.keys() else appt["patient_phone"])
+    doc_name = appt["doctor_name"] if "doctor_name" in appt.keys() else "your doctor"
+    msg = build_whatsapp_message(appt["patient_name"], appt["token_number"], doc_name, appt["time_slot"])
+    return f"https://wa.me/{phone}?text={quote(msg)}"
+
+
+def send_whatsapp_alert(phone: str, message: str) -> bool:
+    """Send automatic WhatsApp alert via Twilio API if configured; returns True if sent."""
+    import base64
+    import urllib.parse
+    import urllib.request
+
+    sid = os.environ.get("TWILIO_ACCOUNT_SID")
+    token = os.environ.get("TWILIO_AUTH_TOKEN")
+    from_num = os.environ.get("TWILIO_WHATSAPP_FROM")
+    if not (sid and token and from_num):
+        return False
+    clean_phone = format_indian_phone(phone)
+    if not clean_phone:
+        return False
+    try:
+        payload = urllib.parse.urlencode({
+            "From": f"whatsapp:{from_num}" if not from_num.startswith("whatsapp:") else from_num,
+            "To": f"whatsapp:+{clean_phone}",
+            "Body": message,
+        }).encode("utf-8")
+        auth = base64.b64encode(f"{sid}:{token}".encode("utf-8")).decode("ascii")
+        req = urllib.request.Request(
+            f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+            data=payload,
+            headers={"Authorization": f"Basic {auth}"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=8):
+            return True
+    except Exception:
+        return False
 
 
 def login_required(role=None):
@@ -199,6 +258,7 @@ def register():
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
         phone = request.form.get("phone", "").strip()
+        address = request.form.get("address", "").strip()
         age_raw = request.form.get("age", "").strip()
         gender = request.form.get("gender", "").strip()
         password = request.form.get("password", "")
@@ -226,16 +286,17 @@ def register():
             flash("An account with this email already exists. Please log in.", "warning")
             return redirect(url_for("login", role="patient"))
 
+        patient_uid = generate_patient_uid(conn)
         conn.execute(
             """
-            INSERT INTO patients (name, email, phone, age, gender, password_hash)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO patients (patient_uid, name, email, phone, age, gender, address, password_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (name, email, phone, age, gender, generate_password_hash(password)),
+            (patient_uid, name, email, phone, age, gender, address, generate_password_hash(password)),
         )
         conn.commit()
         conn.close()
-        flash("Registration successful! You can now log in.", "success")
+        flash(f"Registration successful! Your Unique Patient ID is {patient_uid}. You can now log in.", "success")
         return redirect(url_for("login", role="patient"))
 
     return render_template("register.html")
@@ -543,8 +604,8 @@ def appointment_slip(appt_id):
     appt = conn.execute(
         """
         SELECT a.*,
-               p.name AS patient_name, p.email AS patient_email, p.phone AS patient_phone,
-               p.age AS patient_age, p.gender AS patient_gender,
+               p.patient_uid, p.name AS patient_name, p.email AS patient_email, p.phone AS patient_phone,
+               p.age AS patient_age, p.gender AS patient_gender, p.address AS patient_address,
                d.name AS doctor_name, d.specialization, d.qualification, d.consultation_fee
         FROM appointments a
         JOIN patients p ON a.patient_id = p.id
@@ -572,14 +633,14 @@ def appointment_slip(appt_id):
 
 
 @app.route("/appointment/<int:appt_id>/prescription")
-@login_required()
+@login_required(role="admin")
 def prescription_slip(appt_id):
     conn = get_db()
     appt = conn.execute(
         """
         SELECT a.*,
-               p.name AS patient_name, p.email AS patient_email, p.phone AS patient_phone,
-               p.age AS patient_age, p.gender AS patient_gender,
+               p.patient_uid, p.name AS patient_name, p.email AS patient_email, p.phone AS patient_phone,
+               p.age AS patient_age, p.gender AS patient_gender, p.address AS patient_address,
                d.name AS doctor_name, d.specialization, d.qualification
         FROM appointments a
         JOIN patients p ON a.patient_id = p.id
@@ -592,16 +653,7 @@ def prescription_slip(appt_id):
 
     if not appt:
         flash("Appointment not found.", "danger")
-        return redirect(url_for("index"))
-
-    role = session.get("role")
-    uid = session.get("user_id")
-    if role == "patient" and appt["patient_id"] != uid:
-        flash("Unauthorized access to prescription slip.", "danger")
-        return redirect(url_for("patient_dashboard"))
-    if role == "doctor" and appt["doctor_id"] != uid:
-        flash("Unauthorized access to prescription slip.", "danger")
-        return redirect(url_for("doctor_dashboard"))
+        return redirect(url_for("admin_dashboard"))
 
     return render_template("prescription_slip.html", appt=appt)
 
@@ -674,9 +726,10 @@ def doctor_dashboard():
     doctor = conn.execute("SELECT * FROM doctors WHERE id = ?", (doc_id,)).fetchone()
     today_rows = conn.execute(
         """
-        SELECT a.*, p.name AS patient_name, p.age, p.gender, p.phone
+        SELECT a.*, p.name AS patient_name, p.age, p.gender, p.phone, d.name AS doctor_name
         FROM appointments a
         JOIN patients p ON a.patient_id = p.id
+        JOIN doctors d ON a.doctor_id = d.id
         WHERE a.doctor_id = ? AND a.appointment_date = ? AND a.status != 'Cancelled'
         """,
         (doc_id, today_str),
@@ -719,14 +772,27 @@ def doctor_dashboard():
     current_live_tok = live_row["value"] if live_row else ""
     serving_patient = conn.execute(
         """
-        SELECT a.token_number, a.time_slot, a.symptoms, p.name AS patient_name, p.age, p.gender, p.phone
+        SELECT a.token_number, a.time_slot, a.symptoms,
+               p.name AS patient_name, p.age, p.gender, p.phone,
+               d.name AS doctor_name
         FROM appointments a
         JOIN patients p ON a.patient_id = p.id
+        JOIN doctors d ON a.doctor_id = d.id
         WHERE a.token_number = ?
         LIMIT 1
         """,
         (current_live_tok,),
     ).fetchone()
+
+    next_patient = None
+    active_today = [r for r in today_queue if r["status"] in ("Confirmed", "Pending")]
+    for idx, r in enumerate(active_today):
+        if r["token_number"] == current_live_tok and idx + 1 < len(active_today):
+            next_patient = active_today[idx + 1]
+            break
+    if not next_patient and active_today and active_today[0]["token_number"] != current_live_tok:
+        next_patient = active_today[0]
+
     conn.close()
 
     doc_stats = {
@@ -741,6 +807,7 @@ def doctor_dashboard():
         doctor=doctor,
         doc_stats=doc_stats,
         serving_patient=serving_patient,
+        next_patient=next_patient,
         today_queue=today_queue,
         upcoming_rows=upcoming_rows,
         completed_rows=completed_rows,
@@ -806,7 +873,13 @@ def doctor_update_appointment(appt_id):
 def doctor_call_token(appt_id):
     conn = get_db()
     appt = conn.execute(
-        "SELECT token_number FROM appointments WHERE id = ? AND doctor_id = ?",
+        """
+        SELECT a.token_number, a.time_slot, p.name AS patient_name, p.phone, d.name AS doctor_name
+        FROM appointments a
+        JOIN patients p ON a.patient_id = p.id
+        JOIN doctors d ON a.doctor_id = d.id
+        WHERE a.id = ? AND a.doctor_id = ?
+        """,
         (appt_id, session["user_id"]),
     ).fetchone()
     if appt:
@@ -815,7 +888,10 @@ def doctor_call_token(appt_id):
             (appt["token_number"],),
         )
         conn.commit()
-        flash(f"Now serving {appt['token_number']} on Live OPD Queue.", "success")
+        msg = build_whatsapp_message(appt["patient_name"], appt["token_number"], appt["doctor_name"], appt["time_slot"])
+        auto_sent = send_whatsapp_alert(appt["phone"], msg)
+        extra = " (WhatsApp alert sent automatically!)" if auto_sent else " Click 'WhatsApp' to alert the patient."
+        flash(f"Now serving {appt['token_number']} on Live OPD Queue.{extra}", "success")
     conn.close()
     return redirect(url_for("doctor_dashboard"))
 
@@ -917,11 +993,12 @@ def admin_dashboard():
         "unpaid_count": conn.execute("SELECT COUNT(*) FROM appointments WHERE payment_status = 'Unpaid' AND status != 'Cancelled'").fetchone()[0],
     }
     doctors = conn.execute("SELECT * FROM doctors ORDER BY id ASC").fetchall()
-    patients = conn.execute("SELECT id, name, phone, email FROM patients ORDER BY name ASC").fetchall()
+    patients = conn.execute("SELECT id, patient_uid, name, phone, email, address FROM patients ORDER BY name ASC").fetchall()
     appointments = conn.execute(
         """
-        SELECT a.*, p.name AS patient_name, p.phone AS patient_phone,
+        SELECT a.*, p.patient_uid, p.name AS patient_name, p.phone AS patient_phone,
                p.email AS patient_email, p.age AS patient_age, p.gender AS patient_gender,
+               p.address AS patient_address,
                d.name AS doctor_name, d.specialization, d.consultation_fee
         FROM appointments a
         JOIN patients p ON a.patient_id = p.id
@@ -1435,6 +1512,7 @@ def admin_add_walkin():
     patient_id = request.form.get("patient_id", type=int)
     new_patient_name = request.form.get("new_patient_name", "").strip()
     new_patient_phone = request.form.get("new_patient_phone", "").strip()
+    new_patient_address = request.form.get("new_patient_address", "").strip()
     new_patient_age = request.form.get("new_patient_age", type=int) or 30
     new_patient_gender = request.form.get("new_patient_gender", "Male")
 
@@ -1455,17 +1533,20 @@ def admin_add_walkin():
             flash("Select an existing patient or enter new walk-in patient name & phone.", "danger")
             return redirect(url_for("admin_dashboard"))
         walkin_email = f"walkin_{datetime.now().strftime('%Y%m%d%H%M%S')}@poornapragna.in"
+        new_uid = generate_patient_uid(conn)
         cur = conn.execute(
             """
-            INSERT INTO patients (name, email, phone, age, gender, password_hash)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO patients (patient_uid, name, email, phone, age, gender, address, password_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                new_uid,
                 new_patient_name,
                 walkin_email,
                 new_patient_phone,
                 new_patient_age,
                 new_patient_gender,
+                new_patient_address,
                 generate_password_hash("Walkin@123"),
             ),
         )

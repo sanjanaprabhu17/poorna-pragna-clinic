@@ -38,6 +38,18 @@ def slot_sort_key(slot_str: str):
         return datetime.strptime("11:59 PM", "%I:%M %p").time()
 
 
+def generate_patient_uid(conn) -> str:
+    """Generate a unique Patient ID like PPMNC-P0001."""
+    row = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM patients").fetchone()
+    seq = row[0] if row else 1
+    while True:
+        candidate = f"PPMNC-P{seq:04d}"
+        exists = conn.execute("SELECT 1 FROM patients WHERE patient_uid = ?", (candidate,)).fetchone()
+        if not exists:
+            return candidate
+        seq += 1
+
+
 def generate_token_number(conn, appt_date_str: str) -> str:
     """Generate a unique appointment token like PPMNC-20261126-001."""
     compact_date = appt_date_str.replace("-", "")
@@ -92,6 +104,15 @@ def init_db():
     doc_cols = {r[1] for r in conn.execute("PRAGMA table_info(doctors)").fetchall()}
     if "is_available" not in doc_cols:
         conn.execute("ALTER TABLE doctors ADD COLUMN is_available INTEGER NOT NULL DEFAULT 1")
+
+    pat_cols = {r[1] for r in conn.execute("PRAGMA table_info(patients)").fetchall()}
+    if "patient_uid" not in pat_cols:
+        conn.execute("ALTER TABLE patients ADD COLUMN patient_uid TEXT")
+    if "address" not in pat_cols:
+        conn.execute("ALTER TABLE patients ADD COLUMN address TEXT DEFAULT ''")
+    for p_row in conn.execute("SELECT id FROM patients WHERE patient_uid IS NULL OR patient_uid = ''").fetchall():
+        conn.execute("UPDATE patients SET patient_uid = ? WHERE id = ?", (f"PPMNC-P{p_row['id']:04d}", p_row["id"]))
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_patient_uid ON patients(patient_uid)")
 
     conn.execute(
         "CREATE TABLE IF NOT EXISTS clinic_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)"

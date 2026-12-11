@@ -34,7 +34,7 @@
           id="patient-search-input"
           class="form-control"
           style="flex:1; min-width:220px; height:42px;"
-          placeholder="Search patient by name, phone, email, token, or doctor..."
+          placeholder="Search by Unique Patient ID (PPMNC-P0001), name, phone, or token..."
         />
         <button type="submit" class="btn btn-primary" style="height:42px; padding:0 1.1rem;">Search Patient</button>
         <button type="button" id="patient-search-clear" class="btn btn-outline" style="height:42px;">Clear</button>
@@ -83,27 +83,37 @@
   <!-- 1. Patient Records, Appointments & Payment Slips -->
   <div id="panel-patients" class="card admin-panel" style="margin-bottom:1.75rem;">
     <h3 style="margin-bottom:0.85rem; color:var(--primary-dark);">Patient Records, Illness, Prescriptions &amp; Payment Slips</h3>
+    <div id="patient-profile-summary" style="display:none; background:var(--primary-light); border:1px solid #99F6E4; border-radius:10px; padding:1rem; margin-bottom:1rem; font-size:0.9rem;"></div>
     <p id="patient-search-empty" style="display:none; color:var(--muted); padding:0.75rem 0;">No matching patient records found.</p>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>Patient Name &amp; Contact</th>
-            <th>Appointment &amp; Doctor</th>
-            <th>Illness &amp; Vitals</th>
-            <th>Doctor's Prescription &amp; Notes</th>
+            <th>Unique ID, Name &amp; Where From</th>
+            <th>When Visited &amp; Doctor</th>
+            <th>Why Visited (Illness &amp; Vitals)</th>
+            <th>Prescription &amp; Next Visit</th>
             <th>Payment Details</th>
             <th>Slips</th>
           </tr>
         </thead>
         <tbody id="patient-records-tbody">
           {% for appt in appointments %}
-            <tr class="patient-record-row" data-search="{{ (appt.patient_name ~ ' ' ~ appt.patient_phone ~ ' ' ~ appt.patient_email ~ ' ' ~ appt.token_number ~ ' ' ~ appt.doctor_name ~ ' ' ~ appt.symptoms ~ ' ' ~ (appt.diagnosis or '') ~ ' ' ~ (appt.prescription or '')) | lower }}">
+            <tr class="patient-record-row"
+                data-uid="{{ appt.patient_uid or '' }}"
+                data-name="{{ appt.patient_name }}"
+                data-phone="{{ appt.patient_phone }}"
+                data-address="{{ appt.patient_address or 'Not specified' }}"
+                data-visit="{{ appt.appointment_date }} {{ appt.time_slot }}"
+                data-why="{{ appt.symptoms }}"
+                data-next="{{ appt.follow_up_date or 'Not scheduled' }}"
+                data-search="{{ ((appt.patient_uid or '') ~ ' ' ~ appt.patient_name ~ ' ' ~ appt.patient_phone ~ ' ' ~ appt.patient_email ~ ' ' ~ (appt.patient_address or '') ~ ' ' ~ appt.token_number ~ ' ' ~ appt.doctor_name ~ ' ' ~ appt.symptoms ~ ' ' ~ (appt.diagnosis or '') ~ ' ' ~ (appt.prescription or '')) | lower }}">
               <td>
+                <span class="spec-pill">{{ appt.patient_uid }}</span><br />
                 <strong>{{ appt.patient_name }}</strong><br />
                 <small style="color:var(--muted);">{{ appt.patient_age }} yrs, {{ appt.patient_gender }}</small><br />
-                <small>{{ appt.patient_phone }}</small><br />
-                <small style="color:var(--muted);">{{ appt.patient_email }}</small>
+                <small><strong>Phone:</strong> {{ appt.patient_phone }}</small><br />
+                <small style="color:var(--muted);"><strong>From:</strong> {{ appt.patient_address or 'Not specified' }}</small>
               </td>
               <td>
                 <strong>{{ appt.token_number }}</strong><br />
@@ -149,6 +159,7 @@
                 <div style="display:flex; flex-direction:column; gap:0.35rem;">
                   <a href="{{ url_for('appointment_slip', appt_id=appt.id) }}" class="btn btn-primary btn-sm">Payment Slip</a>
                   <a href="{{ url_for('prescription_slip', appt_id=appt.id) }}" class="btn btn-outline btn-sm">Rx Slip</a>
+                  <a href="{{ appt | whatsapp_url }}" target="_blank" rel="noopener" class="btn btn-sm" style="background:#25D366; color:#fff;">WhatsApp Alert</a>
                 </div>
               </td>
             </tr>
@@ -167,7 +178,7 @@
         <select id="walkin_patient_id" name="patient_id" class="form-control">
           <option value="">-- New Walk-In Patient (fill below) --</option>
           {% for p in patients %}
-            <option value="{{ p.id }}">{{ p.name }} ({{ p.phone }})</option>
+            <option value="{{ p.id }}">{{ p.patient_uid }} — {{ p.name }} ({{ p.phone }})</option>
           {% endfor %}
         </select>
       </div>
@@ -181,6 +192,11 @@
           <label>Phone</label>
           <input type="tel" name="new_patient_phone" class="form-control" placeholder="10-digit phone" />
         </div>
+      </div>
+
+      <div class="form-group">
+        <label>Address / Place (Where from)</label>
+        <input type="text" name="new_patient_address" class="form-control" placeholder="e.g., Vidya Nagar, Hubballi" />
       </div>
 
       <div class="grid-2">
@@ -512,6 +528,7 @@
     const searchInput = document.getElementById("patient-search-input");
     const searchClear = document.getElementById("patient-search-clear");
     const searchEmpty = document.getElementById("patient-search-empty");
+    const profileSummary = document.getElementById("patient-profile-summary");
     const patientRows = document.querySelectorAll(".patient-record-row");
 
     function filterPatientRecords(autoOpen = false) {
@@ -519,15 +536,30 @@
       if (autoOpen && q) {
         openPanel("panel-patients");
       }
-      let visibleCount = 0;
+      let visibleRows = [];
       patientRows.forEach((row) => {
         const hay = row.dataset.search || "";
         const match = !q || hay.includes(q);
         row.style.display = match ? "" : "none";
-        if (match) visibleCount++;
+        if (match) visibleRows.push(row);
       });
       if (searchEmpty) {
-        searchEmpty.style.display = visibleCount === 0 ? "block" : "none";
+        searchEmpty.style.display = visibleRows.length === 0 ? "block" : "none";
+      }
+      if (profileSummary) {
+        if (q && visibleRows.length > 0) {
+          const r0 = visibleRows[0];
+          const visits = visibleRows.map((r) => `${r.dataset.visit} (${r.dataset.why})`).join(" | ");
+          profileSummary.innerHTML =
+            `<strong>Patient Summary (${r0.dataset.uid}):</strong> ${r0.dataset.name} &nbsp;|&nbsp; ` +
+            `<strong>From:</strong> ${r0.dataset.address} &nbsp;|&nbsp; ` +
+            `<strong>Phone:</strong> ${r0.dataset.phone}<br>` +
+            `<strong>Visits (${visibleRows.length}):</strong> ${visits}<br>` +
+            `<strong>Next Visit / Follow-up:</strong> ${r0.dataset.next}`;
+          profileSummary.style.display = "block";
+        } else {
+          profileSummary.style.display = "none";
+        }
       }
     }
 

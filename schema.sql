@@ -13,11 +13,13 @@ CREATE TABLE IF NOT EXISTS admins (
 
 CREATE TABLE IF NOT EXISTS patients (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    patient_uid TEXT UNIQUE,
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     phone TEXT NOT NULL,
     age INTEGER NOT NULL CHECK (age > 0 AND age <= 120),
     gender TEXT NOT NULL CHECK (gender IN ('Male', 'Female', 'Other')),
+    address TEXT DEFAULT '',
     password_hash TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

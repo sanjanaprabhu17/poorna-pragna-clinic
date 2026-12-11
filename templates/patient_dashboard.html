@@ -7,7 +7,9 @@
     <div>
       <h2 class="section-title" style="margin-bottom:0.2rem;">Welcome, {{ patient.name }}</h2>
       <p style="color:var(--muted); font-size:0.9rem;">
-        {{ patient.age }} yrs, {{ patient.gender }} | Phone: {{ patient.phone }} | Email: {{ patient.email }}
+        <strong>Patient ID:</strong> <span class="spec-pill">{{ patient.patient_uid }}</span> |
+        {{ patient.age }} yrs, {{ patient.gender }} | Phone: {{ patient.phone }}
+        {% if patient.address %} | From: {{ patient.address }}{% endif %}
       </p>
     </div>
     <a href="{{ url_for('book_appointment') }}" class="btn btn-accent">+ Book New Appointment</a>
@@ -99,9 +101,8 @@
                   {% endif %}
                 </td>
                 <td><span class="badge badge-{{ appt.status }}">{{ appt.status }}</span></td>
-                <td style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                <td>
                   <a href="{{ url_for('appointment_slip', appt_id=appt.id) }}" class="btn btn-outline btn-sm">Payment Slip</a>
-                  <a href="{{ url_for('prescription_slip', appt_id=appt.id) }}" class="btn btn-primary btn-sm">Rx Slip</a>
                 </td>
               </tr>
             {% endfor %}

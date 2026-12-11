@@ -27,9 +27,11 @@
     <div class="grid-2" style="margin-top:1.25rem; font-size:0.93rem;">
       <div>
         <h4 style="color:var(--primary-dark); margin-bottom:0.4rem;">Patient Details</h4>
+        <p><strong>Patient ID:</strong> {{ appt.patient_uid }}</p>
         <p><strong>Name:</strong> {{ appt.patient_name }}</p>
         <p><strong>Age / Gender:</strong> {{ appt.patient_age }} yrs / {{ appt.patient_gender }}</p>
         <p><strong>Phone:</strong> {{ appt.patient_phone }}</p>
+        {% if appt.patient_address %}<p><strong>Place:</strong> {{ appt.patient_address }}</p>{% endif %}
       </div>
       <div>
         <h4 style="color:var(--primary-dark); margin-bottom:0.4rem;">Consultation Details</h4>
